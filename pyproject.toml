@@ -1,0 +1,39 @@
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "configurable-semantic-classifier"
+version = "0.1.0"
+description = "Configurable intent ranking with System One decision models"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+xlsx = ["openpyxl>=3.1,<4"]
+
+[dependency-groups]
+dev = ["pytest>=8,<10", "ruff>=0.11,<1"]
+
+[project.scripts]
+semantic-classifier = "semantic_classifier.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/semantic_classifier"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"configure/rc.json" = "semantic_classifier/configure/rc.json"
+"configure/models.json" = "semantic_classifier/configure/models.json"
+
+[tool.hatch.build.targets.sdist]
+include = ["/src", "/configure/rc.json", "/configure/models.json", "/docs", "/tests", "/examples", "/README.md", "/pyproject.toml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "UP", "B"]

@@ -1,0 +1,27 @@
+# Local inputs, previous experiments and prediction logs
+/d3_boundary_eval/
+/*.csv
+*.xlsx
+/data/
+/runs/
+*.jsonl
+!/examples/rc_checks.jsonl
+/configure/*.local.json
+.env
+.env.*
+*.pem
+*.key
+
+# Python and editor artifacts
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+build/
+dist/
+.DS_Store
+.idea/
+.vscode/

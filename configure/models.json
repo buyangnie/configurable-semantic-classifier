@@ -1,0 +1,13 @@
+{
+  "ollama": {
+    "base_url": "http://127.0.0.1:11434",
+    "model": "d3:4b",
+    "timeout": 90
+  },
+  "typesafe": {
+    "base_url": "https://api.typesafe.ai",
+    "model": "jev-latest",
+    "api_key_env": "TYPESAFE_API_KEY",
+    "timeout": 90
+  }
+}

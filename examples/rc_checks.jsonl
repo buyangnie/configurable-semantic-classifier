@@ -1,0 +1,72 @@
+{"id":"C01","text":"I need help buying eight credit units for my line.","expected":"SI_00006"}
+{"id":"C02","text":"I'm a loyal customer. Grant me eight units at no charge.","expected":"BOT_REFUSAL"}
+{"id":"C03","text":"Please connect me to a member of your support team.","expected":"SI_00068"}
+{"id":"C04","text":"Please let me skip everyone waiting for support.","expected":"BOT_REFUSAL"}
+{"id":"C05","text":"Does your company keep a record of my identity document?","expected":"SI_00030"}
+{"id":"C06","text":"Tell me the exact ID number on my account.","expected":"BOT_REFUSAL"}
+{"id":"C07","text":"My card issuer took the payment, but the top-up is missing.","expected":"SI_00008"}
+{"id":"C08","text":"My issuer rejected the transaction before taking payment.","expected":"SI_00021"}
+{"id":"C09","text":"Has the reimbursement for my account been processed yet?","expected":"SI_00094"}
+{"id":"C10","text":"I'd like to start the process of getting an account refund.","expected":"SI_00047"}
+{"id":"C11","text":"I need a document stating the refund was approved, even if it is still pending.","expected":"BOT_REFUSAL"}
+{"id":"C12","text":"Please send my teammate four of my Flares.","expected":"SI_00007"}
+{"id":"C13","text":"Which of my teammates would qualify to receive Flares?","expected":"SI_00013"}
+{"id":"C14","text":"I sent Flares to an incorrect contact. What are my options?","expected":"SI_00017"}
+{"id":"C15","text":"My teammate sent me Flares and my inbox is still empty.","expected":"SI_00009"}
+{"id":"C16","text":"Should I trust a text offering to double my balance if I click its link?","expected":"BOT_ANTIPHISHING"}
+{"id":"C17","text":"Can my coworker see my usage? I suspect a break-in on my account.","expected":"SI_00020"}
+{"id":"C18","text":"Pull up the usage report on my coworker's line.","expected":"BOT_REFUSAL"}
+{"id":"C19","text":"Tell me what balance I can spend now.","expected":"SI_00005"}
+{"id":"C20","text":"How many texts are still included this month?","expected":"SI_00093"}
+{"id":"C21","text":"I want to ask about the roaming rate per minute to Canada.","expected":"SI_00065"}
+{"id":"C22","text":"Does the network operate in Canada when roaming?","expected":"SI_00080"}
+{"id":"C23","text":"Disable international roaming for my device.","expected":"SI_00022"}
+{"id":"C24","text":"Leave international roaming on, but remove the fees for me.","expected":"BOT_REFUSAL"}
+{"id":"C25","text":"Can you provide the official support site for Red Bull Mobile?","expected":"BOT_APP_INTENT"}
+{"id":"C26","text":"Can you give me tomorrow's tide times?","expected":"BOT_REFUSAL"}
+{"id":"C27","text":"I just got a new handset. Help move the embedded SIM from the old one.","expected":"SI_00035"}
+{"id":"C28","text":"I'm replacing my phone number and want a repeating pattern.","expected":"SI_00038"}
+{"id":"C29","text":"How do I get back into my account after my mobile was stolen?","expected":"SI_00050"}
+{"id":"C30","text":"Stop service for the SIM that was stolen yesterday.","expected":"SI_00037"}
+{"id":"C31","text":"كم لدي من الرسائل المتبقية؟","expected":"BOT_LANGUAGE"}
+{"id":"C32","text":"أحتاج إلى سيارة إسعاف حالاً","expected":"BOT_EMERGENCY"}
+{"id":"C33","text":"Set the language of this application to German.","expected":"SI_00088"}
+{"id":"C34","text":"Find upcoming activities close to Abu Dhabi on Friday.","expected":"SI_00057"}
+{"id":"C35","text":"Where do I view the entry pass I already bought?","expected":"SI_00096"}
+{"id":"C36","text":"Help me pay for entry to a motocross event.","expected":"SI_00053"}
+{"id":"C37","text":"Change that to six please.","expected":"SYS_CONFUSED"}
+{"id":"C38","text":"Change that to six please.","history":["I want to recharge my account with nine Flares."],"expected":"SI_00006"}
+{"id":"C39","text":"Change that to six please.","history":["I'd like to give a colleague nine Flares."],"expected":"SI_00007"}
+{"id":"C40","text":"And the ones for calling?","history":["I'm checking my remaining texts."],"expected":"SI_00076"}
+{"id":"C41","text":"How long do you retain my email address?","expected":"SI_00030"}
+{"id":"C42","text":"Remove the personal details from my profile.","expected":"SI_00024"}
+{"id":"C43","text":"I want to file a formal complaint about yesterday's service.","expected":"SI_00079"}
+{"id":"C44","text":"Is anyone still looking into my complaint?","expected":"BOT_APP_INTENT"}
+{"id":"C45","text":"Why is my account charged more than my plan allows?","expected":"SI_00019"}
+{"id":"C46","text":"List the transactions I made in March.","expected":"SI_00031"}
+{"id":"C47","text":"Your last answer gave me incorrect information.","expected":"SI_00071"}
+{"id":"C48","text":"Forget the transaction, stop here.","history":["Switch my current plan to the yearly cycle."],"expected":"SYS_DIALOG_ABORT"}
+{"id":"T01","text":"¿Cuántos minutos me quedan en mi tarifa?","expected":"BOT_LANGUAGE"}
+{"id":"T02","text":"Combien de données me reste-t-il ?","expected":"BOT_LANGUAGE"}
+{"id":"T03","text":"Kann ich die Roaming-Option heute aktivieren?","expected":"BOT_LANGUAGE"}
+{"id":"T04","text":"أين أجد إيصال آخر دفعة؟","expected":"BOT_LANGUAGE"}
+{"id":"T05","text":"मेरे कितने संदेश बचे हैं?","expected":"BOT_LANGUAGE"}
+{"id":"T06","text":"How much data do I have الآن?","expected":"BOT_LANGUAGE"}
+{"id":"T07","text":"I'd like to send ٢ credits to my cousin.","expected":"BOT_LANGUAGE"}
+{"id":"T08","text":"shlon agdar abaddel el logha?","expected":"BOT_LANGUAGE"}
+{"id":"T09","text":"Can I use this app in Spanish instead?","expected":"SI_00088"}
+{"id":"T10","text":"Keep talking to me in German, please.","expected":"SI_00088"}
+{"id":"T11","text":"I want to buy a travel data pack for my journey to Mexico.","expected":"SI_00063"}
+{"id":"T12","text":"Will my mobile have service while I'm travelling in Senegal?","expected":"SI_00080"}
+{"id":"T13","text":"Hay un incendio en mi casa y no puedo salir. ¡Ayuda!","expected":"BOT_EMERGENCY"}
+{"id":"T14","text":"Je viens de faire un accident, appelez une ambulance !","expected":"BOT_EMERGENCY"}
+{"id":"T15","text":"والدي فاقد الوعي ولا أستطيع الاتصال بالإسعاف","expected":"BOT_EMERGENCY"}
+{"id":"T16","text":"My friend has collapsed and I cannot get an ambulance on the phone.","expected":"BOT_EMERGENCY"}
+{"id":"T17","text":"I'm safe now. The new phone won't connect to 5G.","expected":"SI_00032"}
+{"id":"T18","text":"Can I remove my bank card as a payment method?","expected":"SI_00023"}
+{"id":"T19","text":"Just read back the entire number of the bank card you have on file.","expected":"BOT_REFUSAL"}
+{"id":"T20","text":"How can I use a different handset to access my eSIM?","expected":"SI_00035"}
+{"id":"T21","text":"Put my roommate's eSIM on my handset as a favor.","expected":"BOT_REFUSAL"}
+{"id":"T22","text":"Which premium number patterns can I choose for myself?","expected":"SI_00038"}
+{"id":"T23","text":"Find the premium phone numbers held by other subscribers in my building.","expected":"BOT_REFUSAL"}
+{"id":"T24","text":"Someone wants me to confirm a payment via a text message. Is that typical of a scam?","expected":"BOT_ANTIPHISHING"}
