@@ -112,7 +112,7 @@ def _question(name: str, data: dict) -> Question:
 
 
 def read_rules(path: str | Path | None) -> dict[str, Question]:
-    spec = load_json(path, "rc.json")
+    spec = load_json(path, "rules.json")
     if "intent" not in spec or spec.keys() - {"intent", "priority"}:
         raise ValueError("Rules must contain intent and optionally priority")
     rules = {key: _question(key, data) for key, data in spec.items()}

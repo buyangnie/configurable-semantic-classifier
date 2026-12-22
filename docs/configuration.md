@@ -1,6 +1,6 @@
 # 配置分类标准
 
-[RC 规则](../configure/rc.json) 管业务语义，[模型配置](../configure/models.json) 管连接参数。两份文件都使用 UTF-8 JSON。调用方可以只替换其中一份。配置在构造 `Classifier` 时读取，修改后重新创建实例即可。
+[分类规则](../configure/rules.json) 管业务语义，[模型配置](../configure/models.json) 管连接参数。两份文件都使用 UTF-8 JSON。调用方可以只替换其中一份。配置在构造 `Classifier` 时读取，修改后重新创建实例即可。
 
 ## 从两个分类开始
 
@@ -83,4 +83,4 @@ semantic-classifier validate --provider typesafe
 semantic-classifier classify "How do I buy more data?" --provider typesafe --top-k 3
 ```
 
-第一条命令不连接服务。第二条会将本轮输入和全部判据发往 TypeSafe。如果还传入历史，历史也会随请求发送。默认服务仍为本地 Ollama。两种服务的实测差异见 [TypeSafe 配对评测](typesafe-evaluation.md)。
+第一条命令不连接服务。第二条会将本轮输入和全部判据发往 TypeSafe。如果还传入历史，历史也会随请求发送。默认服务仍为本地 Ollama。两种服务的实测差异见[模型对比](reports/model-comparison.md)。

@@ -1,0 +1,5 @@
+# Preserve input bytes and reproducible checksums across platforms.
+data/intents.csv -text whitespace=cr-at-eol
+data/uat.xlsx binary
+data/checks.jsonl text eol=lf
+configure/*.json text eol=lf

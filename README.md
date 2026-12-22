@@ -2,11 +2,18 @@
 
 用一份 JSON 定义分类标准，给出一段文本和可选的用户历史，得到按分数降序排列的意图列表。默认使用本地 Ollama `d3:4b`。包内附带 RC 客服场景，分类引擎不依赖任何具体业务编码。
 
-- **改分类标准**　编辑 [configure/rc.json](configure/rc.json)，或通过 `--rules` 加载自己的规则。
+- **改分类标准**　编辑 [configure/rules.json](configure/rules.json)，或通过 `--rules` 加载自己的规则。
 - **换模型**　配置 [configure/models.json](configure/models.json)，选择支持 System One Choice 的服务。
-- **复验**　[72 条自拟对照](examples/rc_checks.jsonl) 可直接运行。原始 UAT 和逐条实验日志保留在仓库之外。
+- **复验**　[data/](data/) 包含意图定义、UAT 工作簿和 72 条自拟回归用例。逐条预测和耗时仅保留在本地 `results/`。
 
-使用本机 `d3:4b` 在 RC 样板集上测得 **532/585（90.94%）**。该样板参与了判据设计。多轮场景为 87/99（87.88%），尤其要关注修改数量这类省略表达。详见[评测说明](docs/evaluation.md)。
+## 模型实测
+
+| 模型 | 样板集 Top-1 | 多轮 Top-1 | 平均耗时 | P95 |
+| --- | ---: | ---: | ---: | ---: |
+| [本地 d3:4b](docs/reports/d3-evaluation.md) | 532/585（90.94%） | 87/99（87.88%） | 1054.8 ms | 1094.1 ms |
+| [TypeSafe Jev](docs/reports/typesafe-evaluation.md) | 554/585（94.70%） | 93/99（93.94%） | 490.5 ms | 586.9 ms |
+
+样板参与过判据设计。耗时为客户端观测到的请求往返时间。具体差异、改判和限制见[模型对比](docs/reports/model-comparison.md)。
 
 ## 快速开始
 
@@ -60,16 +67,18 @@ for item in result.scores[:3]:
     print(item.id, item.score)
 ```
 
-`Classifier` 不保存会话。每次调用按时间顺序传入该用户此前的输入。使用自定义配置时传入 `Classifier("configure/rc.json", models="configure/models.json", provider="ollama")`。
+`Classifier` 不保存会话。每次调用按时间顺序传入该用户此前的输入。使用自定义配置时传入 `Classifier("configure/rules.json", models="configure/models.json", provider="ollama")`。
 
 ## 跑一组分类检查
 
+下例使用 [72 条自拟回归用例](data/checks.jsonl)。这些输入和预期标签由 AI 在项目开发期间构造，独立于 [UAT 样板集](data/uat.xlsx) 计分。它们适合检查常见边界，尚未经过独立业务复核。
+
 ```bash
-semantic-classifier evaluate examples/rc_checks.jsonl \
-  --output runs/checks.jsonl --min-accuracy 0.90 --show-timings
+semantic-classifier evaluate data/checks.jsonl \
+  --output results/d3/checks-predictions.jsonl --min-accuracy 0.90 --show-timings
 ```
 
-重启时加 `--resume`。进度写到标准错误，标准输出为含 `total`、`correct`、`accuracy`、`top3` 和 `latency` 的 JSON。退出码 0 表示正常完成，1 表示准确率低于指定目标，2 表示参数、配置、服务或数据错误。
+已有同一批预测时加 `--resume`，全新评测请另选输出文件名。进度写到标准错误，标准输出为含 `total`、`correct`、`accuracy`、`top3` 和 `latency` 的 JSON。退出码 0 表示正常完成，1 表示准确率低于指定目标，2 表示参数、配置、服务或数据错误。
 
 ## 查看每次调用耗时
 
@@ -78,21 +87,23 @@ semantic-classifier evaluate examples/rc_checks.jsonl \
 已有结果可以离线汇总和导出，整个过程不访问模型。
 
 ```bash
-semantic-classifier timings runs/checks.jsonl --csv runs/checks-latency.csv
+semantic-classifier timings results/d3/checks-predictions.jsonl --csv results/d3/checks-latency.csv
 ```
 
-CSV 按调用顺序保留 `id` 和 `model_call_ms`。终端同时显示平均值、P50、P95、P99 和最慢样本。详见[计时范围及续跑统计](docs/evaluation.md#模型调用耗时)。
+CSV 按调用顺序保留 `id` 和 `model_call_ms`。终端同时显示平均值、P50、P95、P99 和最慢样本。已有 CSV 时可省略 `--csv` 及路径。详见[计时范围及续跑统计](docs/evaluation-guide.md#模型调用耗时)。
 
 ## 项目结构
 
 | 位置 | 用途 |
 | --- | --- |
 | [configure/](configure/) | 分类语义、可选的优先判断、模型服务参数 |
+| [data/](data/) | 分类定义表、UAT 输入、AI 构造的回归用例 |
+| `results/` | 本地评测结果，按 `d3/`、`typesafe/`、`comparison/` 区分，Git 忽略 |
 | [src/semantic_classifier/](src/semantic_classifier/) | 配置编译、HTTP 客户端、排名、命令行、批量评测 |
 | [docs/design.md](docs/design.md) | 请求结构、决策方法和分数合并 |
 | [docs/configuration.md](docs/configuration.md) | 换场景、加分类、调整边界和切换服务 |
-| [docs/evaluation.md](docs/evaluation.md) | 样板集结果、数据格式、复验与泛化限制 |
-| [docs/typesafe-evaluation.md](docs/typesafe-evaluation.md) | TypeSafe Jev 与本地 d3 的配对准确率、错例和调用延迟 |
+| [docs/evaluation-guide.md](docs/evaluation-guide.md) | 数据来源、评测命令、耗时统计及断点续跑 |
+| [docs/reports/](docs/reports/) | d3 和 TypeSafe 独立报告及模型对比报告 |
 | [tests/](tests/) | 不依赖真实模型的自动化测试 |
 
 ## 开发
@@ -107,4 +118,4 @@ uv run ruff format --check
 uv build
 ```
 
-默认只访问本地模型。选择远端服务会向该服务发送语义判据、本轮输入和传入的历史。请单独管理密钥和数据权限，勿把本地配置或真实用户语料提交到 Git。
+默认只访问本地模型。选择远端服务会发送语义判据、本轮输入和传入的历史。三份输入文件随私有仓库管理，构建的安装包不含业务 CSV 或 Excel。密钥、本地配置和运行日志不提交到 Git。

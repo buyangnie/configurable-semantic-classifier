@@ -1,11 +1,14 @@
-# Local inputs, previous experiments and prediction logs
-/d3_boundary_eval/
+# Only the three project datasets belong in Git.
 /*.csv
 *.xlsx
-/data/
-/runs/
 *.jsonl
-!/examples/rc_checks.jsonl
+/data/*
+!/data/intents.csv
+!/data/uat.xlsx
+!/data/checks.jsonl
+
+# Local predictions, timing exports and credentials
+/results/
 /configure/*.local.json
 .env
 .env.*
