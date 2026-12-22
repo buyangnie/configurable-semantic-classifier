@@ -83,4 +83,4 @@ semantic-classifier validate --provider typesafe
 semantic-classifier classify "How do I buy more data?" --provider typesafe --top-k 3
 ```
 
-第一条命令不连接服务。第二条会将本轮输入和全部判据发往 TypeSafe。如果还传入历史，历史也会随请求发送。只有主动选择远端服务才会使用它。本仓库的实测数据来自本地 Ollama。
+第一条命令不连接服务。第二条会将本轮输入和全部判据发往 TypeSafe。如果还传入历史，历史也会随请求发送。默认服务仍为本地 Ollama。两种服务的实测差异见 [TypeSafe 配对评测](typesafe-evaluation.md)。

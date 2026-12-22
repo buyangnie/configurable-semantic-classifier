@@ -92,6 +92,7 @@ CSV 按调用顺序保留 `id` 和 `model_call_ms`。终端同时显示平均值
 | [docs/design.md](docs/design.md) | 请求结构、决策方法和分数合并 |
 | [docs/configuration.md](docs/configuration.md) | 换场景、加分类、调整边界和切换服务 |
 | [docs/evaluation.md](docs/evaluation.md) | 样板集结果、数据格式、复验与泛化限制 |
+| [docs/typesafe-evaluation.md](docs/typesafe-evaluation.md) | TypeSafe Jev 与本地 d3 的配对准确率、错例和调用延迟 |
 | [tests/](tests/) | 不依赖真实模型的自动化测试 |
 
 ## 开发
