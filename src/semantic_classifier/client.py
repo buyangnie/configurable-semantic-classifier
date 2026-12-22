@@ -3,14 +3,29 @@
 import http.client
 import json
 import os
+from time import perf_counter_ns
 from urllib.parse import urlsplit
 
 
 class DecisionError(RuntimeError):
     """Failed System One request or invalid model response."""
 
+    def __init__(self, message: str, *, model_call_ms: float | None = None):
+        super().__init__(message)
+        self.model_call_ms = model_call_ms
 
-def decide(settings: dict, payload: dict) -> dict:
+    def __str__(self) -> str:
+        if self.model_call_ms is None:
+            return super().__str__()
+        return f"{super().__str__()} (model_call_ms={self.model_call_ms:.3f})"
+
+
+def _elapsed_ms(start: int) -> float:
+    return round((perf_counter_ns() - start) / 1_000_000, 3)
+
+
+def decide(settings: dict, payload: dict) -> tuple[dict, float]:
+    """Time one HTTP exchange, excluding request encoding and response parsing."""
     url = urlsplit(settings["base_url"])
     headers = {"Content-Type": "application/json"}
     if env := settings.get("api_key_env"):
@@ -21,19 +36,28 @@ def decide(settings: dict, payload: dict) -> dict:
             raise DecisionError(f"Invalid bearer token in {env}")
         headers["Authorization"] = f"Bearer {token}"
     transport = http.client.HTTPSConnection if url.scheme == "https" else http.client.HTTPConnection
+    path = url.path.rstrip("/") + "/v1/systemone"
+    body = json.dumps(payload, ensure_ascii=False).encode()
     conn = transport(url.hostname, url.port, timeout=settings.get("timeout", 90))
+    start = perf_counter_ns()
     try:
-        path = url.path.rstrip("/") + "/v1/systemone"
-        conn.request("POST", path, json.dumps(payload, ensure_ascii=False).encode(), headers)
+        conn.request("POST", path, body, headers)
         response = conn.getresponse()
-        if response.status != 200:
-            raise DecisionError(f"System One returned HTTP {response.status} from {url.hostname}")
-        return json.loads(response.read())
-    except (UnicodeError, json.JSONDecodeError) as exc:
-        raise DecisionError("System One returned invalid JSON") from exc
+        raw = response.read()
+        elapsed = _elapsed_ms(start)
     except (OSError, http.client.HTTPException) as exc:
         raise DecisionError(
-            f"System One connection to {url.hostname} failed: {type(exc).__name__}"
+            f"System One connection to {url.hostname} failed: {type(exc).__name__}",
+            model_call_ms=_elapsed_ms(start),
         ) from exc
     finally:
         conn.close()
+    if response.status != 200:
+        raise DecisionError(
+            f"System One returned HTTP {response.status} from {url.hostname}",
+            model_call_ms=elapsed,
+        )
+    try:
+        return json.loads(raw), elapsed
+    except (UnicodeError, json.JSONDecodeError) as exc:
+        raise DecisionError("System One returned invalid JSON", model_call_ms=elapsed) from exc

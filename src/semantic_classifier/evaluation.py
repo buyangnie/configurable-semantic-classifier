@@ -9,6 +9,8 @@ from pathlib import Path
 from zipfile import BadZipFile
 
 from .classifier import Classifier
+from .client import DecisionError
+from .timing import CallTimings
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,7 +79,9 @@ def read_cases(path: Path) -> Iterator[Case]:
         raise ValueError("Expected .xlsx or .jsonl input")
 
 
-def _resume(output: Path, cases: list[Case], run_id: str, labels: set[str]) -> tuple[int, int, int]:
+def _resume(
+    output: Path, cases: list[Case], run_id: str, labels: set[str], timings: CallTimings
+) -> tuple[int, int, int]:
     start = hits = top3 = 0
     with output.open(encoding="utf-8") as existing:
         for n, line in enumerate(existing):
@@ -104,6 +108,7 @@ def _resume(output: Path, cases: list[Case], run_id: str, labels: set[str]) -> t
                     raise ValueError(f"Invalid checkpoint scores on line {n + 1}")
             except (TypeError, KeyError, json.JSONDecodeError) as exc:
                 raise ValueError(f"Invalid checkpoint on line {n + 1}") from exc
+            timings.add(cases[n].id, item.get("model_call_ms"))
             hits += codes[0] == cases[n].expected
             top3 += cases[n].expected in codes[:3]
             start += 1
@@ -117,8 +122,9 @@ def evaluate(
     *,
     resume: bool = False,
     progress: Callable[[int, int], None] | None = None,
+    on_call: Callable[[dict], None] | None = None,
 ) -> dict:
-    """Write one complete ordered prediction per line and resume a verified prefix."""
+    """Persist successes. Emit timings only for requests attempted by this invocation."""
     cases = list(read_cases(source))
     if not cases or len({c.id for c in cases}) != len(cases):
         raise ValueError("Expected a nonempty dataset with unique ids")
@@ -129,12 +135,18 @@ def evaluate(
     digest = hashlib.sha256(source.read_bytes()).hexdigest()
     run_id = f"{classifier.signature}:{digest}"
     output.parent.mkdir(parents=True, exist_ok=True)
+    timings = CallTimings()
     start = hits = top3 = 0
     if resume and output.exists():
-        start, hits, top3 = _resume(output, cases, run_id, labels)
+        start, hits, top3 = _resume(output, cases, run_id, labels, timings)
     with output.open("a" if resume else "x", encoding="utf-8") as dest:
         for index, case in enumerate(cases[start:], start + 1):
-            result = classifier.classify(case.text, history=case.history)
+            try:
+                result = classifier.classify(case.text, history=case.history)
+            except DecisionError as exc:
+                if on_call and exc.model_call_ms is not None:
+                    on_call({"id": case.id, "ok": False, "model_call_ms": exc.model_call_ms})
+                raise
             record = {
                 "run_id": run_id,
                 "id": case.id,
@@ -143,6 +155,9 @@ def evaluate(
             }
             dest.write(json.dumps(record, ensure_ascii=False, allow_nan=False) + "\n")
             dest.flush()
+            timings.add(case.id, result.model_call_ms)
+            if on_call:
+                on_call({"id": case.id, "ok": True, "model_call_ms": result.model_call_ms})
             hits += result.choice == case.expected
             top3 += any(s.id == case.expected for s in result.scores[:3])
             if progress:
@@ -152,4 +167,5 @@ def evaluate(
         "correct": hits,
         "accuracy": hits / len(cases),
         "top3": top3 / len(cases),
+        "latency": timings.summary(),
     }

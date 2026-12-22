@@ -28,11 +28,12 @@ semantic-classifier classify "Can I see my remaining data?" --top-k 3
 semantic-classifier classify "And minutes?" --history "How much mobile data is left?" --top-k 3
 ```
 
-这两条示例在本机分别命中 `SI_00077`（流量余额）和 `SI_00076`（通话余额）。第一条的输出如下，分数已四舍五入。
+这两条示例在本机分别命中 `SI_00077`（流量余额）和 `SI_00076`（通话余额）。下面是第一条的一次本机实测输出，分数已四舍五入。
 
 ```json
 {
   "choice": "SI_00077",
+  "model_call_ms": 1057.698,
   "scores": [
     {"id": "SI_00077", "score": 0.9872},
     {"id": "BOT_LANGUAGE", "score": 0.0045},
@@ -54,6 +55,7 @@ result = classifier.classify(
     history=["How much mobile data is left?"],
 )
 print(result.choice)
+print(f"模型调用耗时 {result.model_call_ms:.3f} ms")
 for item in result.scores[:3]:
     print(item.id, item.score)
 ```
@@ -64,10 +66,22 @@ for item in result.scores[:3]:
 
 ```bash
 semantic-classifier evaluate examples/rc_checks.jsonl \
-  --output runs/checks.jsonl --min-accuracy 0.90
+  --output runs/checks.jsonl --min-accuracy 0.90 --show-timings
 ```
 
-重启时加 `--resume`。进度写到标准错误，标准输出为含 `total`、`correct`、`accuracy`、`top3` 的 JSON。退出码 0 表示正常完成，1 表示准确率低于指定目标，2 表示参数、配置、服务或数据错误。
+重启时加 `--resume`。进度写到标准错误，标准输出为含 `total`、`correct`、`accuracy`、`top3` 和 `latency` 的 JSON。退出码 0 表示正常完成，1 表示准确率低于指定目标，2 表示参数、配置、服务或数据错误。
+
+## 查看每次调用耗时
+
+每次在线分类都会返回 `model_call_ms`，单位为毫秒。RC 的两个判断共用一次 HTTP 请求，因此每条输入记录一个耗时。批量评测默认写入每条预测，添加 `--show-timings` 可以在终端实时看到样本编号、是否成功及耗时。
+
+已有结果可以离线汇总和导出，整个过程不访问模型。
+
+```bash
+semantic-classifier timings runs/checks.jsonl --csv runs/checks-latency.csv
+```
+
+CSV 按调用顺序保留 `id` 和 `model_call_ms`。终端同时显示平均值、P50、P95、P99 和最慢样本。详见[计时范围及续跑统计](docs/evaluation.md#模型调用耗时)。
 
 ## 项目结构
 

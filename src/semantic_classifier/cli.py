@@ -8,6 +8,7 @@ from pathlib import Path
 from .classifier import Classifier
 from .client import DecisionError
 from .evaluation import evaluate
+from .timing import CallTimings
 
 
 def _positive(value: str) -> int:
@@ -42,7 +43,13 @@ def _parser() -> argparse.ArgumentParser:
     batch.add_argument("source", type=Path)
     batch.add_argument("--output", type=Path, required=True, help="new JSONL prediction log")
     batch.add_argument("--resume", action="store_true", help="continue from a matching log")
+    batch.add_argument(
+        "--show-timings", action="store_true", help="stream each new request's timing to stderr"
+    )
     batch.add_argument("--min-accuracy", type=_fraction, default=0, help="fail below this fraction")
+    timings = sub.add_parser("timings", help="summarize request latency from a JSONL log offline")
+    timings.add_argument("log", type=Path, help="prediction log from evaluate")
+    timings.add_argument("--csv", type=Path, help="new CSV for per-case model call times")
     return parser
 
 
@@ -51,9 +58,19 @@ def _progress(done: int, total: int) -> None:
         print(f"Evaluated {done}/{total}", file=sys.stderr)
 
 
+def _show_timing(event: dict) -> None:
+    print(json.dumps(event, ensure_ascii=False, allow_nan=False), file=sys.stderr, flush=True)
+
+
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
+        if args.action == "timings":
+            timings = CallTimings.from_log(args.log)
+            if args.csv:
+                timings.write_csv(args.csv)
+            print(json.dumps(timings.summary(), ensure_ascii=False, allow_nan=False))
+            return 0
         classifier = Classifier(args.rules, models=args.models, provider=args.provider)
         if args.action == "validate":
             request = classifier.request("validation")
@@ -67,7 +84,12 @@ def main(argv: list[str] | None = None) -> int:
             data = classifier.classify(args.text, history=args.history).to_dict(args.top_k)
         else:
             data = evaluate(
-                classifier, args.source, args.output, resume=args.resume, progress=_progress
+                classifier,
+                args.source,
+                args.output,
+                resume=args.resume,
+                progress=None if args.show_timings else _progress,
+                on_call=_show_timing if args.show_timings else None,
             )
     except (ValueError, OSError, DecisionError) as exc:
         print(f"error: {exc}", file=sys.stderr)

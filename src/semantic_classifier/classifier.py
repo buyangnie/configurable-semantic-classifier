@@ -5,7 +5,7 @@ import json
 import math
 from collections import Counter
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from .client import DecisionError, decide
@@ -22,12 +22,14 @@ class Score:
 class Prediction:
     choice: str
     scores: tuple[Score, ...]
+    model_call_ms: float | None = field(default=None, compare=False)
 
     def to_dict(self, top_k: int | None = None) -> dict:
         if top_k is not None and top_k < 1:
             raise ValueError("top_k must be positive")
         return {
             "choice": self.choice,
+            "model_call_ms": self.model_call_ms,
             "scores": [{"id": s.id, "score": s.score} for s in self.scores[:top_k]],
         }
 
@@ -77,7 +79,13 @@ class Classifier:
 
     def classify(self, text: str, *, history: Sequence[str] = ()) -> Prediction:
         """Classify a single user turn through the configured decision provider."""
-        return self.rank(decide(self._settings, self.request(text, history=history)))
+        response, elapsed = decide(self._settings, self.request(text, history=history))
+        try:
+            prediction = self.rank(response)
+        except DecisionError as exc:
+            exc.model_call_ms = elapsed
+            raise
+        return replace(prediction, model_call_ms=elapsed)
 
     def request(self, text: str, *, history: Sequence[str] = ()) -> dict:
         """Return the wire payload. Local output codes never enter the prompt."""
