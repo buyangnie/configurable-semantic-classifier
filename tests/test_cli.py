@@ -63,3 +63,22 @@ def test_timings_read_logged_calls_without_a_model_and_export_in_order(tmp_path)
     assert rows[-1] == ["case-1", "1.000"]
     assert "private message" not in report.read_text()
     assert cli("timings", str(log), "--csv", str(report)).returncode == 2
+
+
+def test_repeated_turns_cannot_be_combined_with_json():
+    run = cli("classify", "Hi", "--history", "One", "--history-json", "[]")
+    assert run.returncode == 2
+    assert "not allowed" in run.stderr
+
+
+def test_malformed_json_history_is_not_sent():
+    for data in ("null", "invalid", '"one"'):
+        run = cli("classify", "Hi", "--history-json", data)
+        assert run.returncode == 2
+        assert "JSON" in run.stderr
+
+
+def test_serve_rejects_invalid_port():
+    run = cli("serve", "--port", "70000")
+    assert run.returncode == 2
+    assert "port" in run.stderr

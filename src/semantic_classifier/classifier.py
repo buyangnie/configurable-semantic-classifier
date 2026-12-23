@@ -7,9 +7,36 @@ from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
+from typing import Literal, TypedDict
 
 from .client import DecisionError, decide
 from .config import Question, read_provider, read_rules
+
+
+class Message(TypedDict):
+    role: Literal["user", "assistant"]
+    content: str
+
+
+History = Sequence[str] | Sequence[Message]
+
+
+def validate_history(history: History) -> None:
+    if isinstance(history, (str, bytes)) or not isinstance(history, Sequence):
+        raise ValueError("history must be a sequence of user turns or role messages")
+    if all(isinstance(turn, str) and turn.strip() for turn in history):
+        return
+    for message in history:
+        if (
+            not isinstance(message, dict)
+            or message.keys() != {"role", "content"}
+            or message["role"] not in ("user", "assistant")
+            or not isinstance(message["content"], str)
+            or not message["content"].strip()
+        ):
+            raise ValueError(
+                "history must contain only nonempty strings or only user/assistant messages"
+            )
 
 
 @dataclass(frozen=True, slots=True)
@@ -25,8 +52,8 @@ class Prediction:
     model_call_ms: float | None = field(default=None, compare=False)
 
     def to_dict(self, top_k: int | None = None) -> dict:
-        if top_k is not None and top_k < 1:
-            raise ValueError("top_k must be positive")
+        if top_k is not None and (type(top_k) is not int or top_k < 1):
+            raise ValueError("top_k must be a positive integer")
         return {
             "choice": self.choice,
             "model_call_ms": self.model_call_ms,
@@ -77,7 +104,7 @@ class Classifier:
             parts.extend([name, rule.payload(), rule.codes])
         return hashlib.sha256(json.dumps(parts).encode()).hexdigest()
 
-    def classify(self, text: str, *, history: Sequence[str] = ()) -> Prediction:
+    def classify(self, text: str, *, history: History = ()) -> Prediction:
         """Classify a single user turn through the configured decision provider."""
         response, elapsed = decide(self._settings, self.request(text, history=history))
         try:
@@ -87,19 +114,21 @@ class Classifier:
             raise
         return replace(prediction, model_call_ms=elapsed)
 
-    def request(self, text: str, *, history: Sequence[str] = ()) -> dict:
+    def request(self, text: str, *, history: History = ()) -> dict:
         """Return the wire payload. Local output codes never enter the prompt."""
         if not isinstance(text, str) or not text.strip():
             raise ValueError("text must be a nonempty string")
-        if (
-            isinstance(history, (str, bytes))
-            or not isinstance(history, Sequence)
-            or any(not isinstance(turn, str) or not turn.strip() for turn in history)
-        ):
-            raise ValueError("history must be a sequence of nonempty strings")
-        state = (
-            {"earlier_user_turns": list(history), "classify_this_turn": text} if history else text
-        )
+        validate_history(history)
+        state: str | dict = text
+        if history:
+            # Keep the original user-only payload unchanged for existing integrations.
+            if isinstance(history[0], str):
+                state = {"earlier_user_turns": list(history), "classify_this_turn": text}
+            else:
+                state = {
+                    "earlier_messages": [dict(turn) for turn in history],
+                    "classify_this_turn": text,
+                }
         return {
             "model": self._settings["model"],
             "state": state,

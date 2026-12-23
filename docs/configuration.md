@@ -67,6 +67,8 @@ semantic-classifier classify "The money left my account but I received nothing."
 
 ## 选择模型
 
+Python、CLI 和 HTTP 调用方式见 [API 参考](api.md)。启动 HTTP 服务时指定模型和规则，例如 `semantic-classifier serve --provider ollama --rules configure/rules.json`。更新文件后重启服务以加载新配置。
+
 `--provider` 对应模型配置中的键。默认使用 `ollama`。每个服务配置含以下参数。
 
 | 字段 | 含义 |

@@ -1,47 +1,11 @@
 import json
 import socket
-import threading
-from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 
 from semantic_classifier import Classifier, DecisionError
 from semantic_classifier.cli import main
 from semantic_classifier.evaluation import evaluate
-
-
-@pytest.fixture
-def server(monkeypatch):
-    # The test server only binds loopback. Avoid a reverse DNS lookup during bind.
-    monkeypatch.setattr(socket, "getfqdn", lambda *args: "localhost")
-
-    class Handler(BaseHTTPRequestHandler):
-        def log_message(self, format, *args):
-            # Keep server access logs out of the CLI's stderr.
-            pass
-
-        def do_POST(self):
-            self.server.received = (
-                self.path,
-                self.headers.get("Authorization"),
-                json.loads(self.rfile.read(int(self.headers["Content-Length"]))),
-            )
-            self.send_response(self.server.status)
-            self.end_headers()
-            self.wfile.write(self.server.body)
-
-    with HTTPServer(("127.0.0.1", 0), Handler) as httpd:
-        httpd.status = 200
-        httpd.body = json.dumps(
-            {"answers": {"intent": {"type": "choice", "probabilities": {"a": 0.3, "b": 0.7}}}}
-        ).encode()
-        thread = threading.Thread(target=httpd.serve_forever, args=(0.02,), daemon=True)
-        thread.start()
-        try:
-            yield httpd
-        finally:
-            httpd.shutdown()
-            thread.join()
 
 
 def local(server, tmp_path):
@@ -94,6 +58,37 @@ def test_custom_rules_and_bearer_auth(server, tmp_path, monkeypatch):
     assert (
         body["questions"]["intent"]["criteria"]["b"] == "Beta Include Dogs Exclude Cats E.g. Woof"
     )
+
+
+def test_cli_and_jsonl_preserve_the_same_structured_history(server, tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("MOCK_TOKEN", "fake-key")
+    classifier = local(server, tmp_path)
+    messages = [
+        {"role": "user", "content": "I need help."},
+        {"role": "assistant", "content": "Do you need data?"},
+    ]
+    args = [
+        "classify",
+        "Yes",
+        "--history-json",
+        json.dumps(messages),
+        "--provider",
+        "demo",
+        "--models",
+        str(tmp_path / "providers.json"),
+        "--rules",
+        str(tmp_path / "rules.json"),
+    ]
+    assert main(args) == 0
+    assert json.loads(capsys.readouterr().out)["choice"] == "B"
+    request = server.received[2]
+    assert request["state"] == {"earlier_messages": messages, "classify_this_turn": "Yes"}
+    source = tmp_path / "cases.jsonl"
+    source.write_text(
+        json.dumps({"id": "one", "text": "Yes", "history": messages, "expected": "B"})
+    )
+    assert evaluate(classifier, source, tmp_path / "results.jsonl")["correct"] == 1
+    assert server.received[2] == request
 
 
 def test_model_call_timing_survives_top_k_but_is_absent_offline(server, tmp_path, monkeypatch):

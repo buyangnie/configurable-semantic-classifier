@@ -31,11 +31,17 @@ semantic-classifier evaluate data/checks.jsonl --provider typesafe --output resu
 
 ## 数据格式
 
-每行 JSONL 是一个独立样本，`id`、`text`、`expected` 必填，`history` 可选。历史只包含此前用户的原始输入。
+每行 JSONL 是一个独立样本，`id`、`text`、`expected` 必填，`history` 可选。历史按时间顺序传入，支持纯用户消息或[带角色的消息](api.md#多轮分类)，每条样本选择一种格式。
 
 ```json
 {"id":"example-1","text":"What about texts?","history":["How many minutes are left?"],"expected":"SI_00093"}
 ```
+
+```json
+{"id":"example-2","text":"And minutes?","history":[{"role":"user","content":"How much mobile data is left?"},{"role":"assistant","content":"Your data balance is 2 GB."}],"expected":"SI_00076"}
+```
+
+当前 Excel 样板只记录用户输入。已有评测报告的多轮指标只适用于用户历史模式。
 
 | 工作表 | 输入格式 | 会话规则 |
 | --- | --- | --- |

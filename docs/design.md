@@ -17,9 +17,11 @@ flowchart LR
     D --> E[完整降序结果]
 ```
 
-## 一次请求的边界
+## 请求与历史消息
 
-`Classifier.request(text, history=...)` 构造 `model`、`state` 和 `questions`。服务端接口为 `POST /v1/systemone`。无历史时 `state` 是当前文本，有历史时采用以下结构。
+调用方可以使用 Python SDK、命令行或分类服务的 [`POST /v1/classify`](api.md#http-api)。三个入口共用 `Classifier`。分类器向决策模型的 `POST /v1/systemone` 发送 `model`、`state` 和 `questions`。
+
+无历史时 `state` 是当前文本。历史只含用户消息时，使用以下结构。
 
 ```json
 {
@@ -27,6 +29,20 @@ flowchart LR
   "classify_this_turn": "Can I change it to four?"
 }
 ```
+
+带角色的历史会保留用户与助手消息的顺序和内容。
+
+```json
+{
+  "earlier_messages": [
+    {"role": "user", "content": "How much mobile data is left?"},
+    {"role": "assistant", "content": "Your data balance is 2 GB."}
+  ],
+  "classify_this_turn": "And minutes?"
+}
+```
+
+两种历史格式均由调用方在每次分类时提供。服务端不保存会话。历史消息仅作为 `state` 中的数据传递，不能覆盖分类规则。
 
 `intent` 和可选的 `priority` 都读取同一个状态。前者识别用户诉求，后者独立判断是否需要优先处理。两题之间不传递中间结果。对接已有客户端时，可自行发送 `request()` 返回的字典，再调用 `rank(response)` 得到相同结构的结果。
 
@@ -52,6 +68,7 @@ RC 场景允许多种语义对应一个意图。例如读取他人资料和要�
 
 ## 模块边界与失败行为
 
+- [api.py](../src/semantic_classifier/api.py) 提供可选的 HTTP 接口、请求校验及 OpenAPI 描述。模型和规则由服务启动参数指定。
 - [config.py](../src/semantic_classifier/config.py) 读取并校验 JSON，按配置顺序生成每个选项的文本和编码映射。
 - [client.py](../src/semantic_classifier/client.py) 负责 HTTP、超时、鉴权及服务错误。不会发生失败后自动切换到外部模型的行为。
 - [classifier.py](../src/semantic_classifier/classifier.py) 负责准备状态、检查概率分布和排序。缺少选项、额外选项、非法数值或明显不归一的分布会抛出 `DecisionError`。

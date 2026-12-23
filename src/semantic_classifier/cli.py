@@ -25,6 +25,23 @@ def _fraction(value: str) -> float:
     return threshold
 
 
+def _port(value: str) -> int:
+    port = int(value)
+    if not 1 <= port <= 65535:
+        raise argparse.ArgumentTypeError("expected a port between 1 and 65535")
+    return port
+
+
+def _history(value: str) -> list:
+    try:
+        messages = json.loads(value)
+    except json.JSONDecodeError as exc:
+        raise argparse.ArgumentTypeError("invalid JSON history") from exc
+    if not isinstance(messages, list):
+        raise argparse.ArgumentTypeError("expected a JSON array")
+    return messages
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="semantic-classifier", description=__doc__)
     common = argparse.ArgumentParser(add_help=False)
@@ -33,10 +50,15 @@ def _parser() -> argparse.ArgumentParser:
     common.add_argument("--provider", default="ollama", help="provider name (default: ollama)")
     sub = parser.add_subparsers(dest="action", required=True)
     sub.add_parser("validate", parents=[common], help="validate configuration offline")
+    serve = sub.add_parser("serve", parents=[common], help="start the optional HTTP API")
+    serve.add_argument("--host", default="127.0.0.1", help="bind address (default: 127.0.0.1)")
+    serve.add_argument("--port", default=8000, type=_port, help="listen port (default: 8000)")
     one = sub.add_parser("classify", parents=[common], help="rank intents for a single turn")
     one.add_argument("text", help="current user message")
-    one.add_argument(
-        "--history", action="append", default=[], help="previous user turn, repeat in order"
+    history = one.add_mutually_exclusive_group()
+    history.add_argument("--history", action="append", help="previous user turn, repeat in order")
+    history.add_argument(
+        "--history-json", type=_history, help="JSON array of role/content messages"
     )
     one.add_argument("--top-k", type=_positive, help="return only the highest K scores")
     batch = sub.add_parser("evaluate", parents=[common], help="evaluate JSONL or RC Excel data")
@@ -72,6 +94,17 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(timings.summary(), ensure_ascii=False, allow_nan=False))
             return 0
         classifier = Classifier(args.rules, models=args.models, provider=args.provider)
+        if args.action == "serve":
+            try:
+                import uvicorn
+
+                from .api import create_app
+            except ImportError as exc:
+                raise ValueError(
+                    "Install the API extra with python -m pip install '.[api]'"
+                ) from exc
+            uvicorn.run(create_app(classifier), host=args.host, port=args.port)
+            return 0
         if args.action == "validate":
             request = classifier.request("validation")
             data = {
@@ -81,7 +114,8 @@ def main(argv: list[str] | None = None) -> int:
                 "signature": classifier.signature,
             }
         elif args.action == "classify":
-            data = classifier.classify(args.text, history=args.history).to_dict(args.top_k)
+            history = args.history_json if args.history_json is not None else args.history or []
+            data = classifier.classify(args.text, history=history).to_dict(args.top_k)
         else:
             data = evaluate(
                 classifier,

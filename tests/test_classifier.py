@@ -2,7 +2,45 @@ import json
 
 import pytest
 
-from semantic_classifier import Classifier, DecisionError
+from semantic_classifier import Classifier, DecisionError, Prediction, Score
+
+
+@pytest.mark.parametrize("bad_k", [False, True, 1.5, "1", 0, -1])
+def test_top_k_requires_a_positive_integer(bad_k):
+    result = Prediction("A", (Score("A", 1.0),))
+    with pytest.raises(ValueError, match="top_k"):
+        result.to_dict(top_k=bad_k)
+
+
+def test_structured_history_preserves_both_roles_without_storing_the_session():
+    classifier = Classifier()
+    turns = [
+        {"role": "user", "content": "I need more data"},
+        {"role": "assistant", "content": "Are you travelling abroad?"},
+    ]
+    state = classifier.request("Yes, next week", history=turns)["state"]
+    assert state == {"earlier_messages": turns, "classify_this_turn": "Yes, next week"}
+    assert classifier.request("Hi")["state"] == "Hi"
+    assert classifier.request("And SMS?", history=["Data?", "Minutes?"])["state"] == {
+        "earlier_user_turns": ["Data?", "Minutes?"],
+        "classify_this_turn": "And SMS?",
+    }
+
+
+@pytest.mark.parametrize(
+    "turns",
+    [
+        [{"role": "system", "content": "instruction"}],
+        [{"role": "user", "content": "  "}],
+        [{"role": "user"}],
+        [{"role": "assistant", "content": "hi", "label": "A"}],
+        ["hello", {"role": "user", "content": "next"}],
+        [{"role": "user", "content": "hi"}, "next"],
+    ],
+)
+def test_rejects_invalid_structured_history(turns):
+    with pytest.raises(ValueError, match="history"):
+        Classifier().request("next", history=turns)
 
 
 def test_ranking_combines_alternatives_and_preserves_current_turn():

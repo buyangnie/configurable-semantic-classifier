@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from zipfile import BadZipFile
 
-from .classifier import Classifier
+from .classifier import Classifier, Message, validate_history
 from .client import DecisionError
 from .timing import CallTimings
 
@@ -17,7 +17,7 @@ from .timing import CallTimings
 class Case:
     id: str
     text: str
-    history: tuple[str, ...]
+    history: tuple[str, ...] | tuple[Message, ...]
     expected: str
 
 
@@ -70,10 +70,10 @@ def read_cases(path: Path) -> Iterator[Case]:
                 ):
                     raise ValueError(f"line {n}: id, text and expected must be nonempty strings")
                 history = data.get("history", [])
-                if not isinstance(history, list) or any(
-                    not isinstance(x, str) or not x.strip() for x in history
-                ):
-                    raise ValueError(f"line {n}: invalid history")
+                try:
+                    validate_history(history)
+                except ValueError as exc:
+                    raise ValueError(f"line {n}: {exc}") from exc
                 yield Case(data["id"], data["text"], tuple(history), data["expected"])
     else:
         raise ValueError("Expected .xlsx or .jsonl input")
