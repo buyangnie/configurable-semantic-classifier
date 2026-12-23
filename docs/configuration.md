@@ -2,7 +2,7 @@
 
 [分类规则](../configure/rules.json) 管业务语义，[模型配置](../configure/models.json) 管连接参数。两份文件都使用 UTF-8 JSON。调用方可以只替换其中一份。配置在构造 `Classifier` 时读取，修改后重新创建实例即可。
 
-## 从两个分类开始
+## 两个业务意图和一个兜底意图
 
 把下面内容保存为 `configure/support.local.json`。该路径在 Git 忽略范围内。
 
@@ -67,7 +67,7 @@ semantic-classifier classify "The money left my account but I received nothing."
 
 ## 选择模型
 
-Python、CLI 和 HTTP 调用方式见 [API 参考](api.md)。启动 HTTP 服务时指定模型和规则，例如 `semantic-classifier serve --provider ollama --rules configure/rules.json`。更新文件后重启服务以加载新配置。
+Python SDK 和 CLI 的调用方式见 [API 参考](api.md)。更新配置后，Python 调用方需重新创建 `Classifier`，CLI 在下次运行时读取新配置。
 
 `--provider` 对应模型配置中的键。默认使用 `ollama`。每个服务配置含以下参数。
 

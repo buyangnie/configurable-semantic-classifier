@@ -76,9 +76,3 @@ def test_malformed_json_history_is_not_sent():
         run = cli("classify", "Hi", "--history-json", data)
         assert run.returncode == 2
         assert "JSON" in run.stderr
-
-
-def test_serve_rejects_invalid_port():
-    run = cli("serve", "--port", "70000")
-    assert run.returncode == 2
-    assert "port" in run.stderr

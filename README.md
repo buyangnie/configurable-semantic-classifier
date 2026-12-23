@@ -14,7 +14,7 @@ ollama pull d3:4b
 semantic-classifier validate
 ```
 
-## 命令行
+## CLI
 
 ```bash
 semantic-classifier classify "How much mobile data is left?" --top-k 3
@@ -27,7 +27,7 @@ semantic-classifier classify "How about SMS?" \
 
 当前问题单独传入。之前每条用户消息用一个 `--history`，按时间从早到晚排列。包含助手回复时用 [`--history-json`](docs/api.md#包含助手回复的历史)。
 
-## Python
+## Python SDK
 
 ```python
 from semantic_classifier import Classifier
@@ -39,15 +39,6 @@ result = classifier.classify(
 )
 print(result.to_dict(top_k=3))
 ```
-
-## HTTP 服务（可选）
-
-```bash
-python -m pip install -e '.[api]'
-semantic-classifier serve
-```
-
-[交互式文档](http://127.0.0.1:8000/docs) · [OpenAPI](docs/openapi.json) · [请求示例](docs/api.md#http-api)
 
 ## 文档
 
