@@ -2,6 +2,7 @@ import csv
 import json
 import subprocess
 import sys
+from pathlib import Path
 
 
 def cli(*args):
@@ -14,24 +15,70 @@ def cli(*args):
     )
 
 
-def test_validate_without_model_server():
-    run = cli("validate")
+def test_validate_without_model_server(rules_path):
+    run = cli("validate", "--rules", str(rules_path))
     assert run.returncode == 0, run.stderr
     info = json.loads(run.stdout)
     assert info["model"] == "d3:4b"
-    assert info["labels"] == 91
-    assert info["questions"] == {"intent": 120, "priority": 3}
+    assert info["labels"] == 4
+    assert info["questions"] == {"intent": 5, "priority": 3}
 
 
-def test_unknown_provider_exits_cleanly():
-    run = cli("classify", "hello", "--provider", "missing")
+def test_validate_requires_explicit_rules():
+    run = cli("validate")
+    assert run.returncode == 2
+    assert "--rules" in run.stderr
+
+
+def test_sample_rules_template_validates_and_classifies_offline_render():
+    template = Path(__file__).resolve().parents[1] / "config" / "rules.sample.json"
+    run = cli("validate", "--rules", str(template))
+    assert run.returncode == 0, run.stderr
+    assert json.loads(run.stdout)["labels"] == 3
+
+    preview = cli("render", "--rules", str(template), "--text", "扣款未到账")
+    assert preview.returncode == 0, preview.stderr
+    data = json.loads(preview.stdout)
+    assert data["request"]["state"] == "扣款未到账"
+    assert data["request_bytes"] == len(
+        json.dumps(data["request"], ensure_ascii=False).encode()
+    )
+
+
+def test_render_includes_compiled_global_rules_but_not_label_meta(tmp_path):
+    rules = tmp_path / "rules.json"
+    rules.write_text(
+        json.dumps(
+            {
+                "intent": {
+                    "instructions": "Base.",
+                    "global_rules": [{"id": "G1", "title": "Rule", "text": "Global text"}],
+                    "options": [
+                        {"id": "A", "name": "Alpha", "definition": "First"},
+                        {"id": "B", "name": "Beta", "definition": "Second"},
+                    ],
+                },
+                "label_meta": {"A": {"level1": "PRIVATE_LEVEL_NAME"}},
+            }
+        ),
+        encoding="utf-8",
+    )
+    run = cli("render", "--rules", str(rules), "--text", "hi")
+    assert run.returncode == 0, run.stderr
+    assert "PRIVATE_LEVEL_NAME" not in run.stdout
+    instructions = json.loads(run.stdout)["request"]["questions"]["intent"]["instructions"]
+    assert instructions == "Base.\nG1 Rule Global text"
+
+
+def test_unknown_provider_exits_cleanly(rules_path):
+    run = cli("classify", "hello", "--rules", str(rules_path), "--provider", "missing")
     assert run.returncode != 0
     assert "provider" in run.stderr
     assert "Traceback" not in run.stderr
 
 
-def test_invalid_top_k_fails_before_request():
-    run = cli("classify", "hello", "--top-k", "0")
+def test_invalid_top_k_fails_before_request(rules_path):
+    run = cli("classify", "hello", "--rules", str(rules_path), "--top-k", "0")
     assert run.returncode != 0
     assert "positive" in run.stderr
 
@@ -65,14 +112,17 @@ def test_timings_read_logged_calls_without_a_model_and_export_in_order(tmp_path)
     assert cli("timings", str(log), "--csv", str(report)).returncode == 2
 
 
-def test_repeated_turns_cannot_be_combined_with_json():
-    run = cli("classify", "Hi", "--history", "One", "--history-json", "[]")
+def test_repeated_turns_cannot_be_combined_with_json(rules_path):
+    run = cli(
+        "classify", "Hi", "--rules", str(rules_path),
+        "--history", "One", "--history-json", "[]",
+    )
     assert run.returncode == 2
     assert "not allowed" in run.stderr
 
 
-def test_malformed_json_history_is_not_sent():
+def test_malformed_json_history_is_not_sent(rules_path):
     for data in ("null", "invalid", '"one"'):
-        run = cli("classify", "Hi", "--history-json", data)
+        run = cli("classify", "Hi", "--rules", str(rules_path), "--history-json", data)
         assert run.returncode == 2
         assert "JSON" in run.stderr

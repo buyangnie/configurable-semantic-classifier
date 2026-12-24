@@ -6,7 +6,6 @@ import math
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
-from zipfile import BadZipFile
 
 from .classifier import Classifier, Message, validate_history
 from .client import DecisionError
@@ -21,62 +20,25 @@ class Case:
     expected: str
 
 
-def _xlsx_cases(path: Path) -> Iterator[Case]:
-    try:
-        from openpyxl import load_workbook
-    except ImportError as exc:
-        raise ValueError("Install the xlsx extra to evaluate Excel files") from exc
-
-    try:
-        book = load_workbook(path, read_only=True, data_only=True)
-    except BadZipFile as exc:
-        raise ValueError("Expected a readable XLSX file") from exc
-    try:
-        for title, prefix in (("单轮", "S"), ("多轮", "M")):
-            if title not in book.sheetnames:
-                continue
-            rows = book[title].iter_rows(max_col=2, values_only=True)
-            if next(rows, None) != ("语料", "预期意图"):
-                raise ValueError(f"{title}: expected headers 语料 and 预期意图")
-            previous = []
-            for number, (text, expected) in enumerate(rows, 2):
-                key = f"{prefix}{number}"
-                if text is None or not str(text).strip():
-                    if expected is not None:
-                        raise ValueError(f"{key}: missing input text")
-                    previous.clear()
-                    continue
-                text = str(text)
-                if expected is not None and str(expected).strip():
-                    yield Case(key, text, tuple(previous), str(expected).strip())
-                if prefix == "M":
-                    previous.append(text)
-    finally:
-        book.close()
-
-
 def read_cases(path: Path) -> Iterator[Case]:
-    if path.suffix.lower() == ".xlsx":
-        yield from _xlsx_cases(path)
-    elif path.suffix.lower() == ".jsonl":
-        with path.open(encoding="utf-8-sig") as stream:
-            for n, line in enumerate(stream, 1):
-                if not line.strip():
-                    continue
-                data = json.loads(line)
-                if not isinstance(data, dict) or not all(
-                    isinstance(data.get(k), str) and data[k].strip()
-                    for k in ("id", "text", "expected")
-                ):
-                    raise ValueError(f"line {n}: id, text and expected must be nonempty strings")
-                history = data.get("history", [])
-                try:
-                    validate_history(history)
-                except ValueError as exc:
-                    raise ValueError(f"line {n}: {exc}") from exc
-                yield Case(data["id"], data["text"], tuple(history), data["expected"])
-    else:
-        raise ValueError("Expected .xlsx or .jsonl input")
+    if path.suffix.lower() != ".jsonl":
+        raise ValueError("Expected .jsonl input")
+    with path.open(encoding="utf-8-sig") as stream:
+        for n, line in enumerate(stream, 1):
+            if not line.strip():
+                continue
+            data = json.loads(line)
+            if not isinstance(data, dict) or not all(
+                isinstance(data.get(k), str) and data[k].strip()
+                for k in ("id", "text", "expected")
+            ):
+                raise ValueError(f"line {n}: id, text and expected must be nonempty strings")
+            history = data.get("history", [])
+            try:
+                validate_history(history)
+            except ValueError as exc:
+                raise ValueError(f"line {n}: {exc}") from exc
+            yield Case(data["id"], data["text"], tuple(history), data["expected"])
 
 
 def _resume(

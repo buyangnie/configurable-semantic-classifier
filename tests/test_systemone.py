@@ -196,6 +196,30 @@ def test_errors_do_not_expose_remote_body(server, tmp_path, monkeypatch):
     assert "secret" not in str(e.value)
     assert e.value.model_call_ms >= 0
     assert "model_call_ms=" in str(e.value)
+    assert "request_bytes=" in str(e.value)
+
+
+def test_max_request_bytes_blocks_oversized_payload_before_http(
+    server, tmp_path, monkeypatch
+):
+    monkeypatch.setenv("MOCK_TOKEN", "token")
+    local(server, tmp_path)
+    settings = json.loads((tmp_path / "providers.json").read_text())
+    settings["demo"]["max_request_bytes"] = 50
+    (tmp_path / "providers.json").write_text(json.dumps(settings))
+    limited = Classifier(
+        tmp_path / "rules.json", provider="demo", models=tmp_path / "providers.json"
+    )
+    with pytest.raises(DecisionError, match="max_request_bytes") as exc:
+        limited.classify("hello")
+    assert exc.value.model_call_ms is None
+    assert not hasattr(server, "received")
+
+    settings["demo"]["max_request_bytes"] = 100_000
+    (tmp_path / "providers.json").write_text(json.dumps(settings))
+    ok = Classifier(tmp_path / "rules.json", provider="demo", models=tmp_path / "providers.json")
+    assert ok.classify("hello").choice == "B"
+    assert hasattr(server, "received")
 
 
 def test_connection_timeout_retains_elapsed_time(server, tmp_path, monkeypatch):

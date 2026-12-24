@@ -1,28 +1,43 @@
+import json
+
 import pytest
 
 from semantic_classifier.evaluation import read_cases
 
 
-def test_xlsx_blank_label_updates_history_but_is_not_scored(tmp_path):
-    excel = pytest.importorskip("openpyxl")
-    book = excel.Workbook()
-    sheet = book.active
-    sheet.title = "单轮"
-    sheet.append(["语料", "预期意图"])
-    sheet.append(["plain", "A"])
-    sheet.append(["next", "B"])
-    turns = book.create_sheet("多轮")
-    turns.append(["语料", "预期意图"])
-    turns.append(["context", None])
-    turns.append(["again", "A"])
-    turns.append([None, None])
-    turns.append(["again", "B"])
-    path = tmp_path / "cases.xlsx"
-    book.save(path)
+def test_jsonl_cases_support_plain_and_role_aware_history(tmp_path):
+    path = tmp_path / "cases.jsonl"
+    rows = [
+        {"id": "one", "text": "now", "expected": "A"},
+        {
+            "id": "two",
+            "text": "again",
+            "history": ["earlier"],
+            "expected": "B",
+        },
+        {
+            "id": "three",
+            "text": "and this",
+            "history": [{"role": "assistant", "content": "reply"}],
+            "expected": "A",
+        },
+    ]
+    path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
     cases = list(read_cases(path))
     assert [(c.id, c.text, c.history, c.expected) for c in cases] == [
-        ("S2", "plain", (), "A"),
-        ("S3", "next", (), "B"),
-        ("M3", "again", ("context",), "A"),
-        ("M5", "again", (), "B"),
+        ("one", "now", (), "A"),
+        ("two", "again", ("earlier",), "B"),
+        ("three", "and this", ({"role": "assistant", "content": "reply"},), "A"),
     ]
+
+
+def test_read_cases_rejects_non_jsonl_and_unknown_fields(tmp_path):
+    excel = tmp_path / "cases.xlsx"
+    excel.write_bytes(b"not excel")
+    with pytest.raises(ValueError, match="jsonl"):
+        list(read_cases(excel))
+
+    bad = tmp_path / "bad.jsonl"
+    bad.write_text('{"id":"x","text":"hi","expected":"A","history":["ok",1]}\n')
+    with pytest.raises(ValueError, match="history"):
+        list(read_cases(bad))

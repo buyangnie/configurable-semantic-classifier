@@ -1,0 +1,2 @@
+# Keep the archived rule snapshot byte-for-byte identical on all platforms.
+src/preprocessing/taxonomy.json -text whitespace=cr-at-eol

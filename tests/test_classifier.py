@@ -12,8 +12,13 @@ def test_top_k_requires_a_positive_integer(bad_k):
         result.to_dict(top_k=bad_k)
 
 
-def test_structured_history_preserves_both_roles_without_storing_the_session():
-    classifier = Classifier()
+def test_rules_must_be_supplied_explicitly():
+    with pytest.raises(ValueError, match="rules"):
+        Classifier(None)
+
+
+def test_structured_history_preserves_both_roles_without_storing_the_session(rules_path):
+    classifier = Classifier(rules_path)
     turns = [
         {"role": "user", "content": "I need more data"},
         {"role": "assistant", "content": "Are you travelling abroad?"},
@@ -38,13 +43,13 @@ def test_structured_history_preserves_both_roles_without_storing_the_session():
         [{"role": "user", "content": "hi"}, "next"],
     ],
 )
-def test_rejects_invalid_structured_history(turns):
+def test_rejects_invalid_structured_history(rules_path, turns):
     with pytest.raises(ValueError, match="history"):
-        Classifier().request("next", history=turns)
+        Classifier(rules_path).request("next", history=turns)
 
 
-def test_ranking_combines_alternatives_and_preserves_current_turn():
-    classifier = Classifier()
+def test_ranking_combines_alternatives_and_preserves_current_turn(rules_path):
+    classifier = Classifier(rules_path)
     request = classifier.request("Change the amount", history=["I want to buy credits"])
     assert request["model"] == "d3:4b"
     assert request["state"] == {
@@ -60,26 +65,26 @@ def test_ranking_combines_alternatives_and_preserves_current_turn():
         }
     answers["intent"]["probabilities"].update(
         {
-            "Paid top-up": 0.4,
-            "Third-party access": 0.3,
-            "Verification bypass": 0.3,
+            "Buy": 0.4,
+            "Third-party": 0.3,
+            "Bypass": 0.3,
         }
     )
     answers["priority"]["probabilities"].update(
         {
-            "English or other": 0.5,
-            "Non-English or mixed": 0.1,
-            "Immediate emergency": 0.4,
+            "Pass": 0.5,
+            "Foreign": 0.1,
+            "Emergency": 0.4,
         }
     )
     result = classifier.rank({"answers": answers})
-    assert len(result.scores) == 91
-    assert result.choice == "BOT_EMERGENCY"
-    assert [(s.id, s.score) for s in result.scores[:4]] == [
-        ("BOT_EMERGENCY", 0.4),
-        ("BOT_REFUSAL", 0.3),
-        ("SI_00006", 0.2),
-        ("BOT_LANGUAGE", 0.1),
+    assert len(result.scores) == 4
+    assert result.choice == "URGENT"
+    assert [(s.id, s.score) for s in result.scores] == [
+        ("URGENT", 0.4),
+        ("REFUSAL", 0.3),
+        ("BUY", 0.2),
+        ("LANGUAGE", 0.1),
     ]
 
 
@@ -135,18 +140,18 @@ def test_invalid_rules_fail_before_network(tmp_path, issue):
 @pytest.mark.parametrize(
     "text,history", [("  ", ()), (None, ()), ("ok", "text"), ("ok", [1]), ("ok", [""])]
 )
-def test_rejects_missing_or_ambiguous_turns(text, history):
+def test_rejects_missing_or_ambiguous_turns(rules_path, text, history):
     with pytest.raises(ValueError):
-        Classifier().request(text, history=history)
+        Classifier(rules_path).request(text, history=history)
 
 
 @pytest.mark.parametrize(
     "bad",
     [None, {}, {"answers": None}, {"answers": {"intent": {"type": "score", "probabilities": {}}}}],
 )
-def test_invalid_response_is_not_a_guess(bad):
+def test_invalid_response_is_not_a_guess(rules_path, bad):
     with pytest.raises(DecisionError):
-        Classifier().rank(bad)
+        Classifier(rules_path).rank(bad)
 
 
 @pytest.mark.parametrize(
@@ -160,15 +165,18 @@ def test_invalid_response_is_not_a_guess(bad):
         {"base_url": "https://example.org", "model": ""},
         {"base_url": "https://example.org", "model": "x", "timeout": -1},
         {"base_url": "https://example.org", "model": "x", "api_key": "literal"},
+        {"base_url": "https://example.org", "model": "x", "max_request_bytes": 0},
+        {"base_url": "https://example.org", "model": "x", "max_request_bytes": True},
+        {"base_url": "https://example.org", "model": "x", "max_request_bytes": 10.5},
     ],
 )
-def test_reject_unsafe_or_invalid_model_settings(tmp_path, settings):
+def test_reject_unsafe_or_invalid_model_settings(rules_path, tmp_path, settings):
     models = tmp_path / "models.json"
     models.write_text(json.dumps({"ollama": settings}))
     with pytest.raises(ValueError):
-        Classifier(models=models)
+        Classifier(rules_path, models=models)
 
 
-def test_unknown_provider():
+def test_unknown_provider(rules_path):
     with pytest.raises(ValueError, match="provider"):
-        Classifier(provider="other")
+        Classifier(rules_path, provider="other")

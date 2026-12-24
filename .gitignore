@@ -1,15 +1,17 @@
-# Only the three project datasets belong in Git.
+# Domain spreadsheets, datasets and prediction logs stay local by default.
 /*.csv
 *.xlsx
+*.xls
+!/sample/gdmcc-ticket-classification/taxonomy/工单分类说明.xlsx
 *.jsonl
-/data/*
-!/data/intents.csv
-!/data/uat.xlsx
-!/data/checks.jsonl
+!/sample/du-BSS/data/intents.csv
+!/sample/du-BSS/data/uat.xlsx
+!/sample/du-BSS/data/checks.jsonl
+!/sample/du-BSS/data/uat.jsonl
 
 # Local predictions, timing exports and credentials
-/results/
-/configure/*.local.json
+results/
+config/*.local.json
 .env
 .env.*
 *.pem

@@ -10,9 +10,6 @@ readme = "README.md"
 requires-python = ">=3.11"
 dependencies = []
 
-[project.optional-dependencies]
-xlsx = ["openpyxl>=3.1,<4"]
-
 [dependency-groups]
 dev = ["pytest>=8,<10", "ruff>=0.11,<1"]
 
@@ -23,17 +20,14 @@ semantic-classifier = "semantic_classifier.cli:main"
 packages = ["src/semantic_classifier"]
 
 [tool.hatch.build.targets.wheel.force-include]
-"configure/rules.json" = "semantic_classifier/configure/rules.json"
-"configure/models.json" = "semantic_classifier/configure/models.json"
+"config/models.json" = "semantic_classifier/configure/models.json"
 
 [tool.hatch.build.targets.sdist]
 include = [
     "/src",
-    "/configure/rules.json",
-    "/configure/models.json",
+    "/config",
     "/docs",
     "/tests",
-    "/data/checks.jsonl",
     "/README.md",
     "/pyproject.toml",
     "/uv.lock",

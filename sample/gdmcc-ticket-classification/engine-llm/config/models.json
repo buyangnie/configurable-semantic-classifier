@@ -1,0 +1,12 @@
+{
+  "splash": {
+    "backend": "openai",
+    "base_url": "http://127.0.0.1:8000/v1",
+    "model": "SC117/Qwen4-35B-A3B-abliterated-UD-GGUF:UD-Q4_K_XL",
+    "temperature": 0,
+    "timeout": 300,
+    "max_tokens": 2048,
+    "reasoning_effort": "low",
+    "response_format": "label_enum"
+  }
+}

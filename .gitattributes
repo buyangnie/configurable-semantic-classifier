@@ -1,5 +1,7 @@
 # Preserve input bytes and reproducible checksums across platforms.
-data/intents.csv -text whitespace=cr-at-eol
-data/uat.xlsx binary
-data/checks.jsonl text eol=lf
-configure/*.json text eol=lf
+sample/du-BSS/data/intents.csv -text whitespace=cr-at-eol
+sample/du-BSS/data/uat.xlsx binary
+sample/du-BSS/data/checks.jsonl text eol=lf
+sample/du-BSS/data/uat.jsonl text eol=lf
+config/*.json text eol=lf
+sample/*/config/*.json text eol=lf

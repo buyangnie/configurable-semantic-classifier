@@ -38,11 +38,15 @@ def _history(value: str) -> list:
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="semantic-classifier", description=__doc__)
     common = argparse.ArgumentParser(add_help=False)
-    common.add_argument("--rules", type=Path, help="classification JSON (default: bundled RC)")
+    common.add_argument("--rules", type=Path, required=True, help="classification rules JSON")
     common.add_argument("--models", type=Path, help="provider JSON (default: bundled providers)")
     common.add_argument("--provider", default="ollama", help="provider name (default: ollama)")
     sub = parser.add_subparsers(dest="action", required=True)
     sub.add_parser("validate", parents=[common], help="validate configuration offline")
+    render = sub.add_parser("render", parents=[common], help="render request JSON offline")
+    render.add_argument(
+        "--text", default="sample input", help="sample input text for request state"
+    )
     one = sub.add_parser("classify", parents=[common], help="rank intents for a single turn")
     one.add_argument("text", help="current user message")
     history = one.add_mutually_exclusive_group()
@@ -51,7 +55,7 @@ def _parser() -> argparse.ArgumentParser:
         "--history-json", type=_history, help="JSON array of role/content messages"
     )
     one.add_argument("--top-k", type=_positive, help="return only the highest K scores")
-    batch = sub.add_parser("evaluate", parents=[common], help="evaluate JSONL or RC Excel data")
+    batch = sub.add_parser("evaluate", parents=[common], help="evaluate JSONL data")
     batch.add_argument("source", type=Path)
     batch.add_argument("--output", type=Path, required=True, help="new JSONL prediction log")
     batch.add_argument("--resume", action="store_true", help="continue from a matching log")
@@ -91,6 +95,12 @@ def main(argv: list[str] | None = None) -> int:
                 "labels": len(classifier.labels),
                 "questions": {name: len(q["criteria"]) for name, q in request["questions"].items()},
                 "signature": classifier.signature,
+            }
+        elif args.action == "render":
+            payload = classifier.request(args.text)
+            data = {
+                "request_bytes": len(json.dumps(payload, ensure_ascii=False).encode()),
+                "request": payload,
             }
         elif args.action == "classify":
             history = args.history_json if args.history_json is not None else args.history or []

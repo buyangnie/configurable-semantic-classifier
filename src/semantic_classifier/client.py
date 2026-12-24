@@ -35,9 +35,15 @@ def decide(settings: dict, payload: dict) -> tuple[dict, float]:
         if not token.isascii() or not token.isprintable() or " " in token:
             raise DecisionError(f"Invalid bearer token in {env}")
         headers["Authorization"] = f"Bearer {token}"
-    transport = http.client.HTTPSConnection if url.scheme == "https" else http.client.HTTPConnection
     path = url.path.rstrip("/") + "/v1/systemone"
     body = json.dumps(payload, ensure_ascii=False).encode()
+    limit = settings.get("max_request_bytes")
+    if limit is not None and len(body) > limit:
+        raise DecisionError(
+            f"Request body is {len(body)} bytes, exceeding max_request_bytes={limit} "
+            f"for {url.hostname}"
+        )
+    transport = http.client.HTTPSConnection if url.scheme == "https" else http.client.HTTPConnection
     conn = transport(url.hostname, url.port, timeout=settings.get("timeout", 90))
     start = perf_counter_ns()
     try:
@@ -54,7 +60,8 @@ def decide(settings: dict, payload: dict) -> tuple[dict, float]:
         conn.close()
     if response.status != 200:
         raise DecisionError(
-            f"System One returned HTTP {response.status} from {url.hostname}",
+            f"System One returned HTTP {response.status} from {url.hostname} "
+            f"(request_bytes={len(body)})",
             model_call_ms=elapsed,
         )
     try:

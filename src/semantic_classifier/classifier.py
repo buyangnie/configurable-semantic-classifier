@@ -4,13 +4,14 @@ import hashlib
 import json
 import math
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from copy import deepcopy
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Literal, TypedDict
 
 from .client import DecisionError, decide
-from .config import Question, read_provider, read_rules
+from .config import Question, load_rules, read_provider, read_rules
 
 
 class Message(TypedDict):
@@ -83,12 +84,14 @@ class Classifier:
 
     def __init__(
         self,
-        rules: str | Path | None = None,
+        rules: str | Path | Mapping,
         *,
         provider: str = "ollama",
         models: str | Path | None = None,
     ):
-        self._rules = read_rules(rules)
+        spec = load_rules(rules)
+        self._rules = read_rules(spec)
+        self._label_meta = deepcopy(spec.get("label_meta", {}))
         self._settings = read_provider(models, provider)
 
     @property
@@ -97,11 +100,18 @@ class Classifier:
         return tuple(dict.fromkeys(self._rules["intent"].codes.values()))
 
     @property
+    def label_meta(self) -> dict[str, dict]:
+        """Local-only metadata keyed by intent output code; never sent to the model."""
+        return deepcopy(self._label_meta)
+
+    @property
     def signature(self) -> str:
-        """Pin request semantics, option order, output mapping and endpoint."""
+        """Pin request semantics, option order, output mapping, label metadata and endpoint."""
         parts = [self._settings["base_url"], self._settings["model"]]
         for name, rule in self._rules.items():
             parts.extend([name, rule.payload(), rule.codes])
+        if self._label_meta:
+            parts.append(json.loads(json.dumps(self._label_meta, sort_keys=True)))
         return hashlib.sha256(json.dumps(parts).encode()).hexdigest()
 
     def classify(self, text: str, *, history: History = ()) -> Prediction:

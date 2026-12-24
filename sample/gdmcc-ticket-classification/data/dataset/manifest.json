@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "seed": 42,
+  "ratios_percent": {
+    "train": 70,
+    "val": 15,
+    "test": 15
+  },
+  "source": {
+    "name": "ticket-data-clean-labeled.xlsx",
+    "sha256": "04be9891b59e9906ab773870505f3bb8d964a63761c4f0182a1aea41f9f3d88f",
+    "rows": 13075
+  },
+  "groups": 11584,
+  "grouped_links": {
+    "reference": 1246,
+    "normalized": 107,
+    "exact": 31,
+    "similar": 107
+  },
+  "largest_group": 10,
+  "level2_classes": 243,
+  "files": {
+    "train.jsonl": {
+      "rows": 9153,
+      "sha256": "9ec48f7f7d2410a42ed5355262074b7bb45454682fca4dfa48606dbe52e2b952",
+      "level2_classes": 243
+    },
+    "val.jsonl": {
+      "rows": 1961,
+      "sha256": "85e24e28557cdeb841f8745babf101c3ef1955176ce2bf7fc7ee4c60f3c83339",
+      "level2_classes": 238
+    },
+    "test.jsonl": {
+      "rows": 1961,
+      "sha256": "5502002335518ec3d55451700084879af4e8914cf97702567f4a263b35b89a72",
+      "level2_classes": 241
+    }
+  }
+}

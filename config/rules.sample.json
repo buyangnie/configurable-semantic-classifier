@@ -1,0 +1,25 @@
+{
+  "intent": {
+    "instructions": "Route the current support request. Prefer the most specific issue.",
+    "options": [
+      {
+        "id": "PAYMENT_DECLINED",
+        "name": "Payment declined",
+        "definition": "The bank rejected a payment.",
+        "include": ["A retry after a declined authorization."],
+        "exclude": ["Money already debited."],
+        "samples": ["The bank would not authorize my purchase."]
+      },
+      {
+        "id": "MISSING_CREDIT",
+        "name": "Paid but not credited",
+        "definition": "The bank debited the account but the purchased credit never arrived."
+      },
+      {
+        "id": "OTHER",
+        "name": "Other request",
+        "definition": "No payment problem matching the two cases above."
+      }
+    ]
+  }
+}

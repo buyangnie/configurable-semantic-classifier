@@ -42,11 +42,11 @@ flowchart LR
 }
 ```
 
-分类器不保存会话。调用方在每次分类时选择一种历史格式，历史消息放入 `state`，分类判据放入 `questions`。
+分类器不保存会话。调用方在每次分类时选择一种历史格式，历史消息放入 `state`，分类判据放入 `questions`。问题中的可选 `global_rules` 在本地按序编译进该问题的 `instructions`，不改变 System One 报文结构。顶层可选 `label_meta`（按主问题输出编码存储的层级、类型等本地属性）只留在本地供调用方查询，从不写入 `state` 或 `questions`。
 
 `intent` 和可选的 `priority` 都读取同一个状态。前者识别用户诉求，后者独立判断是否需要优先处理。两题之间不传递中间结果。对接已有客户端时，可自行发送 `request()` 返回的字典，再调用 `rank(response)` 得到相同结构的结果。
 
-RC 场景允许多种语义对应一个意图。例如读取他人资料和要求跳过验证最终都归入 `BOT_REFUSAL`。分开描述这些语义，有助于模型在同一问题中比较违规要求与正常业务。语义选项数量会影响总分，增加选项后需要复验相邻类别。
+分类器允许多种语义对应一个意图编码。例如读取他人资料和要求跳过验证都可以归入同一个拒答编码。分开描述这些语义，有助于模型在同一问题中比较违规要求与正常业务。语义选项数量会影响总分，增加选项后需要复验相邻类别。
 
 ## 排序怎么算
 
@@ -69,8 +69,8 @@ RC 场景允许多种语义对应一个意图。例如读取他人资料和要�
 ## 模块边界与失败行为
 
 - [cli.py](../src/semantic_classifier/cli.py) 解析命令行参数并调用 SDK。
-- [config.py](../src/semantic_classifier/config.py) 读取并校验 JSON，按配置顺序生成每个选项的文本和编码映射。
-- [client.py](../src/semantic_classifier/client.py) 调用已配置的决策模型，处理鉴权、超时和错误。请求失败时不会自动切换模型。
+- [config.py](../src/semantic_classifier/config.py) 读取并校验 JSON 文件或内存映射，按配置顺序生成每个选项的文本、编码映射和全局规则指令，并校验本地 `label_meta`。
+- [client.py](../src/semantic_classifier/client.py) 调用已配置的决策模型，处理鉴权、`max_request_bytes` 预检、超时和错误。请求失败时不会自动切换模型。
 - [classifier.py](../src/semantic_classifier/classifier.py) 负责准备状态、检查概率分布和排序。缺少选项、额外选项、非法数值或明显不归一的分布会抛出 `DecisionError`。
 - [evaluation.py](../src/semantic_classifier/evaluation.py) 读取数据集，检查标签，保存预测并评分。预期意图和样本行号不进入模型请求。
 
