@@ -1,6 +1,6 @@
 # engine-llm：本地生成式大模型工单分类方案
 
-基于本地 Splash 常驻大模型（Qwen4-35B-A3B）的 243 个二级工单分类引擎，与 `engine-jev`（System One 两阶段方案）共享业务规则和数据集，作为独立的生成式 LLM 对照方案。
+基于本地 Splash 常驻大模型（Qwen4-35B-A3B）的 243 个二级工单分类引擎。本包是**独立的生成式 LLM 实现**：不依赖根包 `semantic_classifier`，也不调用根包的 System One `Classifier` / `/v1/systemone` `choice` 接口，而是直接通过 OpenAI 兼容的 `/chat/completions` 接口生成 JSON 排序标签；仅与核心包共享 `rules.json` 规则格式和工单数据集评测口径。
 
 ## 文档
 
