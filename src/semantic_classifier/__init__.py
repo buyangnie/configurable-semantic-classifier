@@ -1,6 +1,7 @@
-"""Configurable semantic classification using System One choice questions."""
+"""Configurable single-label semantic classification."""
 
-from .classifier import Classifier, Message, Prediction, Score
+from .classifier import Classifier
 from .client import DecisionError
+from .prediction import Prediction
 
-__all__ = ["Classifier", "DecisionError", "Message", "Prediction", "Score"]
+__all__ = ["Classifier", "DecisionError", "Prediction"]

@@ -1,49 +1,43 @@
-# 评测指南
+# 评测与续跑
 
-核心模块使用统一的 JSONL 评测格式。具体的业务数据集、Excel 转换脚本和历史报告由各自示例目录管理（例如 [`sample/du-BSS/`](../sample/du-BSS/README.md)）。
+## 准备数据
 
-## 输入格式
+每行是一个 JSON 对象，`id`、`text`、`expected` 都是非空字符串。`id` 必须唯一，`expected` 必须是规则中的业务编码。评测在请求前检查整份数据。只把 `text` 发送给模型，上下文请提前拼入，单独的 `history` 字段会报错。
 
-每行是一个 UTF-8 JSON 对象。`id`、`text`、`expected` 必填且为非空字符串；`history` 可选，格式与 `Classifier.classify()` 一致（纯用户字符串数组，或带 `role` / `content` 的消息数组，不能混用）。
-
-```json
-{"id":"example-1","text":"What about texts?","history":["How many minutes are left?"],"expected":"B"}
-{"id":"example-2","text":"And minutes?","history":[{"role":"user","content":"How much data is left?"},{"role":"assistant","content":"2 GB left."}],"expected":"A"}
+```jsonl
+{"id":"case-1","text":"The bank declined my card.","expected":"PAYMENT_DECLINED"}
+{"id":"case-2","text":"My account was debited but the credits are missing.","expected":"MISSING_CREDIT"}
 ```
 
-`id` 在同一数据集中必须唯一，`expected` 必须存在于规则的输出编码集合中。两项检查都在发起任何模型请求之前完成。预期标签只用于本地评分，不会放进模型请求。
+没有标准答案时使用 [predict](api.md#批量预测)。
 
-## 运行评测
+## 运行和比较
 
 ```bash
-semantic-classifier evaluate path/to/cases.jsonl \
-  --rules path/to/rules.json \
-  --output results/my-run/predictions.jsonl \
-  --min-accuracy 0.90 --show-timings
+semantic-classifier evaluate cases.jsonl --rules config/rules.sample.json \
+  --provider ollama --output results/decision.jsonl --show-timings
+semantic-classifier evaluate cases.jsonl --rules config/rules.sample.json \
+  --provider splash --output results/llm.jsonl --top-k 2 --min-accuracy 0.8
 ```
 
-每个样本发起一次请求，`choice` 等于 `expected` 记为 Top-1 命中，同时统计 `top3`。标准输出汇总包含 `total`、`correct`、`accuracy`、`top3` 和 `latency`；`--min-accuracy` 未达标时退出码为 1。进度写标准错误，不影响 JSON 标准输出。加 `--show-timings` 后，每次新请求向标准错误输出一条 JSON 计时事件（含失败尝试）。
+Python 入口是 `semantic_classifier.evaluation.evaluate(classifier, source, output, *, resume=False, top_ks=(), progress=None, on_call=None)`。两个路径参数为 `Path`。
 
-## 输出、续跑与防覆盖
+- `total`、`correct`、`accuracy`、`top1`、`top3` 和 `latency` 默认返回。`accuracy` 等于 `top1`。用 `--top-k 5 --top-k 10` 或 `top_ks=(5, 10)` 追加统计，评测中的这个选项不截断日志。
+- Top-K 按实际返回的排名前 K 项计算。LLM 少于 K 项时直接以现有候选计分。解读时对照 `rank_limit` 和实际长度，排名缺失的候选不会被补入。固定规则、数据和模型版本后再比较。
+- `--show-timings` 将本次新发出的请求耗时事件写到标准错误，包含已发送但失败的请求。`--min-accuracy` 只检查 Top-1。
 
-每行预测日志包含：
+## 日志与恢复
 
-- `run_id`：分类器 `signature` 与输入文件 SHA-256 的组合摘要。
-- `id`、`expected`、`choice`、`scores`（完整降序列表）和 `model_call_ms`。
+默认排他创建文件，自动创建父目录。每条成功结果立即追加并刷新，包含 `run_id`、`id`、`expected` 和完整的 [Prediction 字段](api.md#prediction)。日志可能包含本地业务元数据，按业务数据管理。请求失败时停止，不写入失败行。
 
-日志不保存用户原文、历史或密钥，但包含业务标签和样本编号，仍应按业务数据管理。评测失败（超时、HTTP 错误、非法分布）会中止运行，失败行不写入日志。
+相同参数增加 `--resume` 可从已有成功记录之后继续，或对已完成的日志离线重算不同的 Top-K。每行都需要完整换行。程序核对样本顺序、编号、答案、签名、排名与模型类型。System One 要求全量合法概率，LLM 允许部分排名且要求概率为 `null`。格式不完整或签名不符时会拒绝追加。
 
-- 默认以排他创建方式打开输出文件，拒绝覆盖已有文件。
-- 中断后加 `--resume` 继续。续跑会核对每一已有行的 `run_id`、样本顺序、`expected`、标签完整性、分数降序与总和，并累计原日志的耗时。已有文件不完整或配置/数据已变化时会拒绝续跑，应另选输出路径重新运行。
-- 如果模型服务端的别名指向了新权重，本地签名不会变化，跨版本对比应使用新的输出路径并记录实际模型标识。
+`run_id` 绑定分类器签名和数据文件 SHA-256。模型别名背后的权重变更无法由本地签名探测。更换实际权重、切换后端或从 0.1 迁移时应使用新的日志路径。请勿让多个进程同时写同一文件。
 
 ## 离线耗时统计
 
-`model_call_ms` 是从 HTTP 发送前到读完整个响应体的客户端往返毫秒数，包含建连、传输、排队与推理，不含请求编码、响应解析和分数排序。百分位采用最近秩（第 ⌈样本数 × 比例⌉ 条观测值）。
-
 ```bash
-semantic-classifier timings results/my-run/predictions.jsonl \
-  --csv results/my-run/latency.csv
+semantic-classifier timings results/decision.jsonl --csv results/latency.csv
 ```
 
-`timings` 不需要规则文件、原始数据或模型服务，但要求日志非空且不混合不同 `run_id` 的记录。CSV 包含 `id` 与 `model_call_ms` 两列（旧日志缺失耗时则留空），拒绝覆盖已有文件，并会对公式形态的样本 ID 加单引号保护。Python 侧对应 `semantic_classifier.timing.CallTimings`。
+`model_call_ms` 从开始发送 HTTP 请求到读完响应为止，包含建连、传输、服务排队及推理，不含请求序列化和响应解析。统计使用最近秩百分位，缺失耗时单独统计。日志需要有唯一非空编号且不能混合多个运行。CSV 只写编号和耗时，拒绝覆盖已有文件。

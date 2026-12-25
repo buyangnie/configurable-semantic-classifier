@@ -5,13 +5,15 @@ import sys
 from pathlib import Path
 
 
-def cli(*args):
+def cli(*args, input_text=None, env=None):
     return subprocess.run(
         [sys.executable, "-m", "semantic_classifier", *args],
+        input=input_text,
         text=True,
         capture_output=True,
         timeout=10,
         check=False,
+        env=env,
     )
 
 
@@ -21,13 +23,24 @@ def test_validate_without_model_server(rules_path):
     info = json.loads(run.stdout)
     assert info["model"] == "d3:4b"
     assert info["labels"] == 4
-    assert info["questions"] == {"intent": 5, "priority": 3}
+    assert info["options"] == 4
 
 
 def test_validate_requires_explicit_rules():
     run = cli("validate")
     assert run.returncode == 2
     assert "--rules" in run.stderr
+
+
+def test_validate_honors_models_env(rules_path, tmp_path):
+    import os
+
+    models = tmp_path / "models.json"
+    models.write_text(json.dumps({"mine": {"base_url": "http://127.0.0.1:1234", "model": "m-env"}}))
+    env = {**os.environ, "SEMANTIC_CLASSIFIER_MODELS": str(models)}
+    run = cli("validate", "--rules", str(rules_path), env=env)
+    assert run.returncode == 0, run.stderr
+    assert json.loads(run.stdout)["model"] == "m-env"
 
 
 def test_sample_rules_template_validates_and_classifies_offline_render():
@@ -40,9 +53,8 @@ def test_sample_rules_template_validates_and_classifies_offline_render():
     assert preview.returncode == 0, preview.stderr
     data = json.loads(preview.stdout)
     assert data["request"]["state"] == "扣款未到账"
-    assert data["request_bytes"] == len(
-        json.dumps(data["request"], ensure_ascii=False).encode()
-    )
+    assert data["request"]["questions"]["question"]["instructions"]
+    assert data["request_bytes"] == len(json.dumps(data["request"], ensure_ascii=False).encode())
 
 
 def test_render_includes_compiled_global_rules_but_not_label_meta(tmp_path):
@@ -50,14 +62,12 @@ def test_render_includes_compiled_global_rules_but_not_label_meta(tmp_path):
     rules.write_text(
         json.dumps(
             {
-                "intent": {
-                    "instructions": "Base.",
-                    "global_rules": [{"id": "G1", "title": "Rule", "text": "Global text"}],
-                    "options": [
-                        {"id": "A", "name": "Alpha", "definition": "First"},
-                        {"id": "B", "name": "Beta", "definition": "Second"},
-                    ],
-                },
+                "instructions": "Base.",
+                "global_rules": [{"id": "G1", "title": "Rule", "text": "Global text"}],
+                "options": [
+                    {"id": "A", "name": "Alpha", "definition": "First"},
+                    {"id": "B", "name": "Beta", "definition": "Second"},
+                ],
                 "label_meta": {"A": {"level1": "PRIVATE_LEVEL_NAME"}},
             }
         ),
@@ -66,14 +76,15 @@ def test_render_includes_compiled_global_rules_but_not_label_meta(tmp_path):
     run = cli("render", "--rules", str(rules), "--text", "hi")
     assert run.returncode == 0, run.stderr
     assert "PRIVATE_LEVEL_NAME" not in run.stdout
-    instructions = json.loads(run.stdout)["request"]["questions"]["intent"]["instructions"]
+    instructions = json.loads(run.stdout)["request"]["questions"]["question"]["instructions"]
     assert instructions == "Base.\nG1 Rule Global text"
 
 
 def test_unknown_provider_exits_cleanly(rules_path):
     run = cli("classify", "hello", "--rules", str(rules_path), "--provider", "missing")
-    assert run.returncode != 0
+    assert run.returncode == 2
     assert "provider" in run.stderr
+    assert run.stdout == ""
     assert "Traceback" not in run.stderr
 
 
@@ -81,6 +92,39 @@ def test_invalid_top_k_fails_before_request(rules_path):
     run = cli("classify", "hello", "--rules", str(rules_path), "--top-k", "0")
     assert run.returncode != 0
     assert "positive" in run.stderr
+
+
+def test_classify_rejects_duplicate_text_sources(rules_path):
+    for extra in (["--text", "b"], ["--stdin"]):
+        run = cli("classify", "a", "--rules", str(rules_path), *extra)
+        assert run.returncode == 2
+        assert "once" in run.stderr
+
+
+def test_classify_connection_error_keeps_stdout_clean(rules_path, tmp_path):
+    models = tmp_path / "models.json"
+    models.write_text(
+        json.dumps({"dead": {"base_url": "http://127.0.0.1:1", "model": "m", "timeout": 1}})
+    )
+    for args, stdin_text in (
+        (["--text", "via flag"], None),
+        ([], "via stdin\n"),
+        (["positional"], None),
+    ):
+        run = cli(
+            "classify",
+            *args,
+            "--rules",
+            str(rules_path),
+            "--models",
+            str(models),
+            "--provider",
+            "dead",
+            input_text=stdin_text,
+        )
+        assert run.returncode == 2
+        assert run.stdout == ""
+        assert "error:" in run.stderr
 
 
 def test_timings_read_logged_calls_without_a_model_and_export_in_order(tmp_path):
@@ -110,19 +154,3 @@ def test_timings_read_logged_calls_without_a_model_and_export_in_order(tmp_path)
     assert rows[-1] == ["case-1", "1.000"]
     assert "private message" not in report.read_text()
     assert cli("timings", str(log), "--csv", str(report)).returncode == 2
-
-
-def test_repeated_turns_cannot_be_combined_with_json(rules_path):
-    run = cli(
-        "classify", "Hi", "--rules", str(rules_path),
-        "--history", "One", "--history-json", "[]",
-    )
-    assert run.returncode == 2
-    assert "not allowed" in run.stderr
-
-
-def test_malformed_json_history_is_not_sent(rules_path):
-    for data in ("null", "invalid", '"one"'):
-        run = cli("classify", "Hi", "--rules", str(rules_path), "--history-json", data)
-        assert run.returncode == 2
-        assert "JSON" in run.stderr

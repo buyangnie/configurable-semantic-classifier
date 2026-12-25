@@ -5,14 +5,14 @@ from engine_jev.dataset import TicketCase
 
 
 def _fake_response(probs_by_name):
-    return {"answers": {"intent": {"type": "choice", "probabilities": probs_by_name}}}
+    return {"answers": {"question": {"type": "choice", "probabilities": probs_by_name}}}
 
 
 def test_two_stage_shortlist_and_forced_fallback(toy_env, monkeypatch):
     calls = []
 
     def fake_decide(settings, payload):
-        criteria = payload["questions"]["intent"]["criteria"]
+        criteria = payload["questions"]["question"]["criteria"]
         names = list(criteria)
         calls.append((criteria, payload["state"]))
         probs = dict.fromkeys(names, 0.0)
@@ -52,7 +52,7 @@ def test_two_stage_shortlist_and_forced_fallback(toy_env, monkeypatch):
 
 def test_fallback_not_duplicated_when_already_in_shortlist(toy_env, monkeypatch):
     def fake_decide(settings, payload):
-        names = list(payload["questions"]["intent"]["criteria"])
+        names = list(payload["questions"]["question"]["criteria"])
         if len(names) == 4:
             probs = {"Alpha": 0.05, "Beta": 0.05, "Gamma": 0.1, "Fallback": 0.8}
             elapsed = 3.0
@@ -75,7 +75,7 @@ def test_stage1_definition_include_fields_keep_full_rules_in_stage2(toy_env, mon
     seen = []
 
     def fake_decide(settings, payload):
-        criteria = payload["questions"]["intent"]["criteria"]
+        criteria = payload["questions"]["question"]["criteria"]
         seen.append(criteria)
         probs = {name: 1.0 / len(criteria) for name in criteria}
         return _fake_response(probs), 5.0
@@ -131,7 +131,7 @@ def test_stage2_levers_default_off_and_fallback_rank_gate(toy_env, monkeypatch):
     captured = []
 
     def fake_decide(settings, payload):
-        q = payload["questions"]["intent"]
+        q = payload["questions"]["question"]
         names = list(q["criteria"])
         captured.append((names, q["instructions"], q["criteria"]))
         probs = dict.fromkeys(names, 0.0)
@@ -175,7 +175,7 @@ def test_stage2_fields_filter_samples_and_keep_default_full(toy_env, monkeypatch
     seen = []
 
     def fake_decide(settings, payload):
-        q = payload["questions"]["intent"]
+        q = payload["questions"]["question"]
         seen.append(q["criteria"])
         names = list(q["criteria"])
         probs = {name: 1.0 / len(names) for name in names}
@@ -228,7 +228,7 @@ def test_bracket_tournament_reranks_small_groups_then_final(toy_env, monkeypatch
     calls = []
 
     def fake_decide(settings, payload):
-        names = list(payload["questions"]["intent"]["criteria"])
+        names = list(payload["questions"]["question"]["criteria"])
         calls.append(names)
         # S1 strict ranking: L5 > L4 > L3 > L2 > L1 > L0
         if len(names) == 6:

@@ -1,165 +1,101 @@
-# Python SDK 与 CLI 参考
+# Python SDK 与 CLI
 
-[初始化](#初始化) · [单轮分类](#单轮分类) · [多轮分类](#多轮分类) · [返回值](#返回值) · [自定义模型客户端](#自定义模型客户端) · [异常处理](#异常处理) · [CLI](#cli) · [评测与计时](#评测与计时)
-
-下文示例使用 `sample/du-BSS/config/rules.json` 作为外部规则文件；换成你自己的规则路径即可。
-
-## 初始化
-
-```python
-from semantic_classifier import Classifier
-
-classifier = Classifier("sample/du-BSS/config/rules.json")
-```
-
-`Classifier(rules, *, provider="ollama", models=None)` 在初始化时读取并校验配置，不调用模型。核心包不捆绑业务规则，`rules` 为必填参数。
-
-| 参数 | 类型 | 默认值与用途 |
-| --- | --- | --- |
-| `rules` | `str`、`Path` 或 `Mapping` | 必填，分类规则 JSON 路径，或已加载的内存规则字典。 |
-| `provider` | `str` | 默认 `ollama`，对应模型配置中的键。 |
-| `models` | `str`、`Path` 或 `None` | 默认加载随包分发的通用连接配置 `config/models.json`（含 `ollama` 与 `typesafe`）。 |
-
-```python
-classifier = Classifier(
-    "config/rules.sample.json",
-    provider="ollama",
-    models="config/models.json",
-)
-print(classifier.labels)  # 按配置顺序去重的输出编码元组
-print(classifier.label_meta)  # 本地标签元数据深拷贝（未配置时为 {}），不会发给模型
-print(classifier.signature)  # 服务地址、模型、问题、选项顺序、编码映射及 label_meta 的摘要
-```
-
-相对路径按进程工作目录解析。修改配置后需新建实例；内存字典方式传入规则时，修改字典后同样需新建实例。规则支持可选 `intent.global_rules`（结构化全局判据，编译进 `instructions`）和顶层可选 `label_meta`，详见[配置说明](configuration.md)。使用 TypeSafe 时，在调用前设置环境变量 `TYPESAFE_API_KEY`。远端模型会收到判据、当前文本和传入的历史（`label_meta` 除外）。
-
-## 单轮分类
-
-`classifier.classify(text, *, history=()) -> Prediction`
-
-| 参数 | 必填 | 说明 |
-| --- | --- | --- |
-| `text` | 是 | 本轮输入文本，必须是非空字符串。 |
-| `history` | 否 | 之前的消息序列。省略或传空列表时按单轮处理。 |
-
-```python
-result = classifier.classify("How much mobile data is left?")
-print(result.choice)
-print(result.model_call_ms)
-print(result.to_dict(top_k=3))
-```
-
-```bash
-semantic-classifier classify "How much mobile data is left?" \
-  --rules sample/du-BSS/config/rules.json --top-k 3
-```
-
-## 多轮分类
-
-分类器不保存会话。每次显式传入同一会话的历史，按时间从早到晚排列，当前问题单独传给 `text`。历史支持两种格式，同一请求内不能混用。
-
-### 仅包含用户消息的历史
-
-Python 使用字符串列表。CLI 里每条历史消息使用一个 `--history`，可重复多次。
-
-```python
-history = ["How much mobile data is left?", "And minutes?"]
-result = classifier.classify("How about SMS?", history=history)
-```
-
-```bash
-semantic-classifier classify "How about SMS?" \
-  --rules sample/du-BSS/config/rules.json \
-  --history "How much mobile data is left?" \
-  --history "And minutes?" \
-  --top-k 3
-```
-
-### 包含助手回复的历史
-
-每条消息只有 `role` 和 `content`。角色只接受 `user` 和 `assistant`，内容为非空字符串。CLI 用 `--history-json` 一次传入完整 JSON 数组，与 `--history` 互斥。
-
-```python
-from semantic_classifier import Message
-
-messages: list[Message] = [
-    {"role": "user", "content": "How much mobile data is left?"},
-    {"role": "assistant", "content": "Your data balance is 2 GB."},
-]
-result = classifier.classify("And minutes?", history=messages)
-```
-
-## 返回值
-
-CLI 输出与 `Prediction.to_dict()` 的结构一致：
-
-```json
-{
-  "choice": "SI_00093",
-  "model_call_ms": 1789.451,
-  "scores": [
-    {"id": "SI_00093", "score": 0.984455},
-    {"id": "BOT_LANGUAGE", "score": 0.008257}
-  ]
-}
-```
-
-| Python 属性或方法 | 返回类型 | 含义 |
-| --- | --- | --- |
-| `result.choice` | `str` | 排名第一的意图编码。 |
-| `result.scores` | `tuple[Score, ...]` | 全部候选，按分数降序排列。同分按主问题配置中的首次出现顺序。 |
-| `item.id`、`item.score` | `str`、`float` | 单个候选的意图编码与合并分数。 |
-| `result.model_call_ms` | `float` 或 `None` | 单次模型请求的客户端往返毫秒数。离线 `rank()` 时为 `None`。 |
-| `result.to_dict(top_k=None)` | `dict` | 传正整数保留前 K 名，省略或超过总数时返回全部；截取后不重新归一化。 |
-
-## 自定义模型客户端
-
-`classifier.request(text, history=...)` 返回包含 `model`、`state` 和 `questions` 的请求字典，本身不发网络请求，也不会把本地输出编码放进提示词。把该字典发给你的 System One 兼容服务后，调用 `classifier.rank(response)` 解析响应并得到 `Prediction`。
-
-`response["answers"]` 中的每个已配置问题都应包含 `type="choice"` 和 `probabilities`。概率字典的键必须与问题的选项名完全一致，每个值介于 0 和 1 之间，每题概率总和约为 1（容差 `1e-5`）。
-
-## 异常处理
+## 分类入口
 
 ```python
 from semantic_classifier import Classifier, DecisionError
 
+classifier = Classifier("config/rules.sample.json", provider="ollama")
 try:
-    result = classifier.classify("Can I see my remaining data?")
+    pred = classifier.classify("The payment failed.")
+    print(pred.choice, pred.ranking)
+    if pred.probabilities is not None:
+        print(pred.probabilities[pred.choice])
+    print(pred.to_dict(top_k=2))
 except DecisionError as exc:
     print(str(exc), exc.model_call_ms)
-except (ValueError, OSError) as exc:
-    print(str(exc))
 ```
 
-| 异常 | 常见原因 |
+`Classifier(rules, *, provider=None, models=None)` 在构造时加载并校验规则和选中的模型配置。两份配置都接受文件路径（`str` 或 `Path`）和内存 `Mapping`。规则必填。文件相对路径以进程工作目录为准。替换配置文件后请创建新实例。详见[配置说明](configuration.md)。
+
+`classify(text)` 只接受一条非空字符串，原样发送，返回 `Prediction`。调用方负责将多轮或多个字段组织为一条字符串。实例可以并发复用，调用之间没有会话记忆。
+
+`classify_dict(text, *, top_k=None)` 在请求前检查参数，返回可直接使用 `json.dumps` 的字典。它与 `classify(text).to_dict(top_k)` 的成功结果相同。
+
+## Prediction
+
+| 字段 | 约定 |
 | --- | --- |
-| `ValueError` | 未传规则路径、输入为空、历史格式错误、配置无效、服务名未知或 `top_k` 不是正整数。 |
-| `OSError` | 文件不存在、权限不足或输出文件已存在。 |
-| `DecisionError` | 缺少密钥、超出 `max_request_bytes` 预检限制、请求超时、模型返回非 200 状态或返回的概率分布无效。 |
+| `choice` | 首选业务编码，恒等于 `ranking[0]`。 |
+| `ranking` | Python 中为非空元组，JSON 中为数组，编码全部合法且互不重复。 |
+| `probabilities` | System One 返回只读的编码到概率映射，按概率降序，同分按配置顺序。LLM 返回 `None`，JSON 中为 `null`。 |
+| `label_count` | **当前分类器的候选编码总数**，不受生成排名长度或输出截取影响。 |
+| `model_call_ms` | HTTP 请求发送到读取完整响应的毫秒数。离线解析时为 `None`。 |
+| `meta` | 当前首选的本地元数据副本。未配置时 Python 属性为 `None`，JSON 字典省略此键。 |
 
-模型调用失败时，`exc.model_call_ms` 保留请求耗时；若请求尚未发出，则为 `None`。分类失败不会自动切换模型或提供商。
+`top_k` 是可选正整数，仅截取输出。概率随排名同步截取，无需重新归一化。LLM 最多返回 `rank_limit` 个标签，可能少于上限。请求更长的输出时保留实际排名长度。两种后端均不会用额外标签补齐。
 
-## CLI
+下例中两次分类都在三个候选之间选择，展示前两名。数值仅用于说明格式。
 
-`semantic-classifier` 与 `python -m semantic_classifier` 等价。选项跟在子命令之后：
-
-| 命令 | 用法 |
-| --- | --- |
-| `validate` | `--rules FILE` 必填；离线检查配置，输出模型名、编码数、各问题选项数和签名。 |
-| `render` | `--rules FILE` 必填，`--text TEXT` 可选（默认 `sample input`）；离线输出 `request`（完整编译请求）和 `request_bytes`（UTF-8 字节数）。 |
-| `classify TEXT` | `--rules FILE` 必填；用 `--history TEXT` 或 `--history-json JSON` 传入历史，`--top-k K` 限制返回数量。 |
-| `evaluate SOURCE` | `--rules FILE` 与 `--output FILE` 必填；评测 JSONL，支持 `--resume`、`--show-timings` 和 `--min-accuracy`。 |
-| `timings LOG` | 离线汇总 JSONL 预测日志的耗时，用 `--csv FILE` 导出新明细文件。 |
-
-`validate`、`render`、`classify` 和 `evaluate` 支持 `--models PATH` 和 `--provider NAME`。结果写到标准输出，进度和错误写到标准错误。退出码 0 表示成功，1 表示评测低于 `--min-accuracy`（或数据检查不一致），2 表示参数、文件、配置或模型调用错误。
-
-## 评测与计时
-
-```bash
-semantic-classifier evaluate sample/du-BSS/data/checks.jsonl \
-  --rules sample/du-BSS/config/rules.json \
-  --output results/example/checks-predictions.jsonl --resume --show-timings
-semantic-classifier timings results/example/checks-predictions.jsonl
+```json
+{"choice":"A","ranking":["A","C"],"probabilities":{"A":0.7,"C":0.2},"label_count":3,"model_call_ms":18.5}
 ```
 
-Python 调用 `semantic_classifier.evaluation.evaluate(classifier, source, output, resume=False, progress=None, on_call=None)` 返回 `total`、`correct`、`accuracy`、`top3` 和 `latency`。完整输入格式和续跑规则见[评测指南](evaluation-guide.md)。
+```json
+{"choice":"C","ranking":["C","A"],"probabilities":null,"label_count":3,"model_call_ms":85.2}
+```
+
+## 派生分类器
+
+```python
+from semantic_classifier import Classifier
+
+full = Classifier("config/rules.sample.json")
+compact = full.project(fields=["definition"])
+subset = full.subset(["MISSING_CREDIT", "PAYMENT_DECLINED"])
+assert len(full.labels) == 3 and len(subset.labels) == 2
+```
+
+- `project(*, fields)` 保留指定判据字段，必须含 `definition`，可选 `include`、`exclude`、`samples`。编码、名称、全局规则和元数据保留。
+- `subset(codes)` 按给定顺序选择至少两个互异的已声明编码，只保留对应的元数据。子集上的概率只描述该子集。
+- 两种操作都返回新实例，复用已解析的模型配置，无文件或网络访问。业务工程负责决定何时以及如何组合它们。
+
+## 离线检查与自定义传输
+
+| 成员 | 作用 |
+| --- | --- |
+| `labels`、`label_meta` | 有序编码元组和本地元数据副本。 |
+| `backend`、`rank_limit`、`settings` | 后端、当前最大排名长度、已解析的配置副本。 |
+| `signature` | 请求模板、协议、服务地址、模型、输出映射及本地元数据的签名。 |
+| `request(text)` | 独立的模型请求字典，可交给调用方的 HTTP 客户端。 |
+| `rank(response)` | 从模型返回的完整响应字典解析 `Prediction`，无需联网。 |
+
+`ValueError` 表示输入、参数或配置无效，`OSError` 表示文件操作异常。`DecisionError` 表示密钥缺失、报文超限、连接异常、HTTP 错误或无效模型输出。已发起请求时保留耗时，预检失败时耗时为 `None`。核心不自动重试、切换模型或分配兜底标签。
+
+## 命令行
+
+`semantic-classifier` 和 `python -m semantic_classifier` 等价。选项跟在子命令之后。除 `timings` 之外均需 `--rules FILE`，可选 `--provider NAME` 和 `--models FILE`。
+
+| 子命令 | 调用方式 |
+| --- | --- |
+| `validate` | 离线验证规则与连接配置，输出模型、后端、候选数、排名上限和签名。 |
+| `render` | 离线输出完整报文和 UTF-8 字节数，`--text` 默认值为 `sample input`。输出含输入原文与判据。 |
+| `classify` | 位置参数、`--text`、`--stdin` 三选一，默认读取全部标准输入。可选 `--top-k K`。 |
+| `predict` | 输入文件路径可省略，默认逐行读取标准输入。可选 `--concurrency N`、`--top-k K`、`--fail-fast`。 |
+| `evaluate` | 位置参数为带答案的 JSONL，必填 `--output FILE`。可选 `--resume`、`--show-timings`、`--min-accuracy` 和可重复的 `--top-k K`。 |
+| `timings` | 位置参数为预测日志，可选 `--csv FILE`。见[评测指南](evaluation-guide.md)。 |
+
+### 批量预测
+
+`predict` 跳过空行。去掉前导空白后以 `{` 开头的行按 JSON 对象解析，要求非空字符串 `text`，可选非空字符串 `id`，不接受 `history`。其他行按纯文本读取，保留行内空格。包含换行的输入请用 JSON 字符串转义。
+
+```jsonl
+{"id":"case-1","text":"My payment failed."}
+{"id":"case-2","text":"Earlier message\nCurrent message"}
+```
+
+默认并发数为 4，同时最多保留两倍并发数的在途任务。逐条按输入顺序向标准输出写 JSONL 并刷新。成功行含 `id` 和预测字段，失败行含 `id` 和 `error`。无法取得编号时 `id` 为 `null`。默认单条错误继续处理，`--fail-fast` 切换为串行，遇错停止，后续行不发送。
+
+Python 可使用 `semantic_classifier.predict.iter_predictions(classifier, lines, top_k=None, concurrency=4, fail_fast=False)`。调用方可传入实现 `classify_dict(text, *, top_k=None)` 的包装器。
+
+退出码 0 表示成功，1 表示批次存在单条错误或评测未达到准确率门槛，2 表示参数、文件、配置、模型等致命错误或触发了 `--fail-fast`。进度和命令级错误写标准错误。

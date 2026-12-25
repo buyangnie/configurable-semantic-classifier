@@ -3,13 +3,12 @@
 from dataclasses import dataclass
 from pathlib import Path
 
-from semantic_classifier import Classifier
-from semantic_classifier.config import load_rules, read_provider
+from semantic_classifier import Classifier, Prediction
+from semantic_classifier.config import load_rules
 
 from .dataset import TicketCase, format_ticket_text
 from .rules import (
-    build_stage1_rules,
-    build_stage2_rules,
+    core_rules,
     fallback_codes,
     label_levels,
     validate_stage2_fields,
@@ -34,6 +33,12 @@ class PlanBResult:
     candidates: tuple[str, ...]
     stage1_ms: float
     stage2_ms: float
+
+
+def _scores(result: Prediction) -> tuple[tuple[str, float], ...]:
+    if result.probabilities is None:
+        raise ValueError("Two-stage scoring requires a distribution")
+    return tuple((code, result.probabilities[code]) for code in result.ranking)
 
 
 class PlanBClassifier:
@@ -80,41 +85,41 @@ class PlanBClassifier:
         self.bracket_groups = bracket_groups
         self.bracket_advance = bracket_advance
 
-        self._raw = load_rules(self.rules_path)
-        full = Classifier(self._raw, provider=provider, models=models_path)
+        spec = core_rules(load_rules(self.rules_path))
+        full = Classifier(spec, provider=provider, models=models_path)
+        if full.backend != "systemone":
+            raise ValueError("engine-jev requires a System One provider")
         self.labels = full.labels
         self.full_signature = full.signature
         self.label_meta = full.label_meta
-        self.level_map = label_levels(self._raw)
-        self.fallbacks = fallback_codes(self._raw)
-        self.settings = read_provider(models_path, provider)
-        self._stage1 = Classifier(
-            build_stage1_rules(self._raw, self.stage1_fields),
-            provider=provider,
-            models=models_path,
-        )
+        ticket_rules = {"intent": spec, "label_meta": self.label_meta}
+        self.level_map = label_levels(ticket_rules)
+        self.fallbacks = fallback_codes(ticket_rules)
+        self.settings = full.settings
+        self._stage1 = full.project(fields=self.stage1_fields)
+        self._stage2 = full
+        if self.stage2_instructions is not None:
+            self._stage2 = Classifier(
+                {**spec, "instructions": self.stage2_instructions},
+                provider=provider, models={provider: self.settings},
+            )
+        if self.stage2_fields is not None:
+            self._stage2 = self._stage2.project(fields=self.stage2_fields)
         self.stage1_signature = self._stage1.signature
 
     def shortlist_text(self, text: str) -> Stage1Result:
         s1 = self._stage1.classify(text)
         return Stage1Result(
             choice=s1.choice,
-            scores=tuple((s.id, s.score) for s in s1.scores),
+            scores=_scores(s1),
             model_call_ms=s1.model_call_ms if s1.model_call_ms is not None else 0.0,
         )
 
     def _stage2_classifier(self, codes) -> Classifier:
-        return Classifier(
-            build_stage2_rules(
-                self._raw,
-                codes,
-                instructions=self.stage2_instructions,
-                preserve_order=self.stage2_preserve_order,
-                fields=self.stage2_fields,
-            ),
-            provider=self.provider,
-            models=self.models_path,
-        )
+        if not self.stage2_preserve_order:
+            wanted = set(codes)
+            codes = tuple(code for code in self.labels if code in wanted)
+        return self._stage2.subset(codes)
 
     def rerank_text(self, text: str, stage1: Stage1Result) -> PlanBResult:
         shortlist = tuple(code for code, _ in stage1.scores[: self.candidate_k])
@@ -140,8 +145,7 @@ class PlanBClassifier:
             for group_codes in groups:
                 gs = self._stage2_classifier(group_codes).classify(text)
                 s2_total_ms += gs.model_call_ms if gs.model_call_ms is not None else 0.0
-                for s in gs.scores[: self.bracket_advance]:
-                    winners.add(s.id)
+                winners.update(gs.ranking[: self.bracket_advance])
             finalists = sorted(winners, key=lambda c: rank_of.get(c, 9999))
             extra = tuple(
                 code
@@ -162,7 +166,7 @@ class PlanBClassifier:
                 choice_level1=self.level_map[s2.choice],
                 stage1_choice=stage1.choice,
                 stage1_scores=stage1.scores,
-                stage2_scores=tuple((s.id, s.score) for s in s2.scores),
+                stage2_scores=_scores(s2),
                 shortlist=shortlist,
                 candidates=final_pool,
                 stage1_ms=stage1.model_call_ms,
@@ -186,7 +190,7 @@ class PlanBClassifier:
             choice_level1=self.level_map[s2.choice],
             stage1_choice=stage1.choice,
             stage1_scores=stage1.scores,
-            stage2_scores=tuple((s.id, s.score) for s in s2.scores),
+            stage2_scores=_scores(s2),
             shortlist=shortlist,
             candidates=candidates,
             stage1_ms=stage1.model_call_ms,

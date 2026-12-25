@@ -1,63 +1,78 @@
 # Configurable Semantic Classifier
 
-可配置的语义分类器模块。它把业务方维护的分类规则编译成 System One 选择题（`POST /v1/systemone` 的 `choice` 概率分布），一次请求返回按分数降序排列的意图编码及模型调用耗时。核心包只面向 System One 决策模型接口（不内置生成式 Chat Completions 后端），不绑定任何业务意图、标签数量或默认规则文件；业务规则与数据集放在各自的 `sample/` 目录中。
+可配置的单标签语义分类器。输入一条完整字符串，返回首选业务编码、候选排名和可选的概率分布。一个业务编码只对应一个候选。多个判断条件写入同一候选的判据。
 
-## 安装
+同一份规则可以切换两种分类方式。
 
-需要 Python 3.11+。本地模型默认使用 Ollama：
+| 后端 | 模型接口 | 返回结果 |
+| --- | --- | --- |
+| `systemone` | System One choice | 所有候选的降序排名及概率 |
+| `llm` | OpenAI 兼容 Chat Completions 或 Ollama 原生 Chat | 模型给出的有序候选，`probabilities` 为 `null` |
+
+Python 3.11+，运行时仅使用标准库。模型由调用方提供。核心不保存会话，业务工程负责拼接上下文、组合多次判断及处理分类结果。
+
+## 安装和离线检查
+
+在仓库根目录执行。以下步骤不需要启动模型。
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e .
-ollama pull d3:4b
-```
-
-## 配置目录与规则文件
-
-仓库内配置目录统一命名为 `config/`：
-
-- `config/models.json`：通用模型连接配置（默认 `ollama` 本地服务和 `typesafe` 远端服务），会随 wheel 安装。
-- `config/rules.sample.json`：通用支付客服场景的规则模板，供上手试用和复制修改；**不会**作为包默认规则捆绑进 wheel。
-- 业务示例各自在自己的 `config/` 下维护规则：
-  - [`sample/du-BSS/`](sample/du-BSS/README.md)：移动助手多轮对话意图分类示例（`config/rules.json`），**直接复用核心包的 `Classifier`** 与 System One 接口，含数据、转换脚本和模型对比报告。
-  - [`sample/gdmcc-ticket-classification/`](sample/gdmcc-ticket-classification/engine-llm/README.md)：广东移动工单分类实验。其中 **`engine-llm` 采用独立的生成式 LLM 实现**：直接通过 OpenAI 兼容的 `/chat/completions` 接口调用本机 Splash Qwen4-35B 并输出 JSON 排序标签，**不使用核心包的 `Classifier` 或 System One `choice` 接口**；它与核心包仅共享 `rules.json` 规则格式和评测口径，规则在该目录自己的 `config/rules.json` 中独立维护。上游业务规范快照位于 `taxonomy/spec.yaml`（预处理脚本 `pre-processing/` 同步生成）。
-
-调用核心模块时必须显式传入规则（`rules` 参数或 CLI 的 `--rules`）。规则字段说明见[配置说明](docs/configuration.md)。
-
-## CLI
-
-以下命令都可以直接运行（`validate` 和 `render` 只离线处理配置，不连接模型）：
-
-```bash
 semantic-classifier validate --rules config/rules.sample.json
-
-# 查看编译后实际发送的请求 JSON 及字节大小（含 global_rules 拼接结果）
-semantic-classifier render --rules config/rules.sample.json --text "扣款后未到账"
-
-# 本地 Ollama 分类（需先启动 Ollama）
-semantic-classifier classify "The money left my account but I received nothing." \
-  --rules config/rules.sample.json --top-k 3
+semantic-classifier render --rules config/rules.sample.json --provider splash --text 'Payment declined'
 ```
 
-多轮输入中，当前问题单独传入。每条之前的用户消息用一个 `--history`（按时间从早到晚），或者用 `--history-json` 传入带 `user` / `assistant` 角色的消息数组。完整参数见 [API 参考](docs/api.md)。
+[规则模板](config/rules.sample.json) 是一个三分类支付示例。可以直接复制到自己的项目。wheel 包含[连接配置](config/models.json)，业务规则必须显式提供。
 
-## Python SDK
+## Python 调用
 
 ```python
 from semantic_classifier import Classifier
 
-classifier = Classifier("config/rules.sample.json")
-result = classifier.classify("The money left my account but I received nothing.")
-print(result.to_dict(top_k=3))
+classifier = Classifier("config/rules.sample.json", provider="ollama")
+result = classifier.classify("The payment was debited but I did not get my credits.")
+print(result.choice, result.ranking, result.probabilities)
+print(result.to_dict(top_k=2))
 ```
 
-## 测试
+切换到 LLM 时只需换 provider。以下调用使用本机 Splash 提供的 OpenAI 兼容接口，模型名称和地址需要与实际服务一致。
+
+```python
+ranker = Classifier("config/rules.sample.json", provider="splash")
+data = ranker.classify_dict("My card payment failed.", top_k=2)
+print(data["choice"], data["ranking"])  # 排名中的每一项都是业务编码
+assert data["probabilities"] is None
+```
+
+两个实例都能长期复用。可通过 `models="my-models.json"` 或内存字典配置其他模型。默认使用本机 Ollama 的 `d3:4b` 和 System One 接口。调用前须启动支持对应协议的模型服务。使用远端 provider 会发出输入原文和判据。
+
+## 命令行
 
 ```bash
-python -m pytest -q
+semantic-classifier classify "My card payment failed" --rules config/rules.sample.json --top-k 2
+printf '%s\n' 'My credits are missing' '{"id":"p2","text":"I need help"}' | \
+  semantic-classifier predict --rules config/rules.sample.json --provider splash --concurrency 2
+semantic-classifier evaluate cases.jsonl --rules config/rules.sample.json \
+  --output results/run.jsonl --top-k 5 --top-k 10
+semantic-classifier timings results/run.jsonl
 ```
 
-## 文档
+`predict` 按输入顺序逐行输出。`evaluate` 读取带 `id`、`text`、`expected` 的 JSONL，支持 `--resume`。用 `python -m semantic_classifier` 也可以调用这些子命令。
 
-[API 参考](docs/api.md) · [分类规则与模型配置](docs/configuration.md) · [设计方案](docs/design.md) · [评测指南](docs/evaluation-guide.md)
+## 业务示例
+
+- [du-BSS](sample/du-BSS/README.md) 按 91 个业务编码分类。多轮拼接和可选的 System One 优先分流在示例脚本实现。
+- [广东移动](sample/gdmcc-ticket-classification/engine-jev/README.md) 以 243 个二级编码演示粗筛和精排。其[独立 LLM 基线](sample/gdmcc-ticket-classification/engine-llm/README.md)保留历史提示词与评测。用通用模块读取该基线的规则见[迁移示例](docs/configuration.md#从旧规则迁移)。
+
+## 迁移和测试
+
+0.2 版本采用扁平规则和唯一编码，`question`、`intent` 包装层及同编码多选项需要迁移。旧日志保留供复核，新版使用新的输出路径。
+
+```bash
+uv sync --locked
+uv run pytest -q
+uv run ruff check src tests
+```
+
+[配置说明](docs/configuration.md) · [SDK 与 CLI](docs/api.md) · [设计说明](docs/design.md) · [评测与续跑](docs/evaluation-guide.md)

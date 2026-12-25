@@ -6,6 +6,15 @@ from copy import deepcopy
 _STAGE_FIELDS = {"definition", "include", "exclude", "samples"}
 
 
+def core_rules(source: Mapping) -> dict:
+    """Adapt archived ticket rules without rewriting the frozen JSON files."""
+    if "intent" not in source:
+        return dict(source)
+    if source.keys() - {"intent", "label_meta"} or not isinstance(source["intent"], Mapping):
+        raise ValueError("Expected ticket intent and optional label_meta")
+    return {**source["intent"], "label_meta": source.get("label_meta", {})}
+
+
 def validate_stage1_fields(fields: Sequence[str]) -> tuple[str, ...]:
     result = tuple(dict.fromkeys(fields))
     if not result or "definition" not in result or set(result) - _STAGE_FIELDS:

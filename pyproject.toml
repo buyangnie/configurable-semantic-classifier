@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "configurable-semantic-classifier"
-version = "0.1.0"
-description = "Configurable intent ranking with System One decision models"
+version = "0.2.0"
+description = "Configurable single-label classification with System One and ranked LLM outputs"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = []

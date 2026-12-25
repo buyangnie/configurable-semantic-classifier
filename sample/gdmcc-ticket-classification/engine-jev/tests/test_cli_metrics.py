@@ -153,7 +153,7 @@ def test_cli_offline_end_to_end_with_cached_stage1(toy_env, tmp_path, monkeypatc
     calls = []
 
     def fake_decide(settings, payload):
-        names = list(payload["questions"]["intent"]["criteria"])
+        names = list(payload["questions"]["question"]["criteria"])
         calls.append(len(names))
         if len(names) == 4:
             probs = dict.fromkeys(names, 0.05)
@@ -167,7 +167,7 @@ def test_cli_offline_end_to_end_with_cached_stage1(toy_env, tmp_path, monkeypatc
             probs[preferred] = 0.8
             rest = sum(probs.values())
             probs = {k: v / rest for k, v in probs.items()}
-        return {"answers": {"intent": {"type": "choice", "probabilities": probs}}}, 5.0
+        return {"answers": {"question": {"type": "choice", "probabilities": probs}}}, 5.0
 
     monkeypatch.setattr("semantic_classifier.classifier.decide", fake_decide)
 
@@ -282,14 +282,14 @@ def test_cli_stage2_optional_manifest_keys(toy_env, tmp_path, monkeypatch, capsy
     s2_criteria_seen = []
 
     def fake_decide(settings, payload):
-        q = payload["questions"]["intent"]
+        q = payload["questions"]["question"]
         names = list(q["criteria"])
         if len(names) == 4:
             probs = {"Alpha": 0.6, "Beta": 0.2, "Gamma": 0.15, "Fallback": 0.05}
         else:
             s2_criteria_seen.append(q["criteria"])
             probs = {name: 1.0 / len(names) for name in names}
-        return {"answers": {"intent": {"type": "choice", "probabilities": probs}}}, 2.0
+        return {"answers": {"question": {"type": "choice", "probabilities": probs}}}, 2.0
 
     monkeypatch.setattr("semantic_classifier.classifier.decide", fake_decide)
 
@@ -351,13 +351,13 @@ def test_cli_bracket_run_manifest_and_checkpoint(toy_env, tmp_path, monkeypatch,
     )
 
     def fake_decide(settings, payload):
-        names = list(payload["questions"]["intent"]["criteria"])
+        names = list(payload["questions"]["question"]["criteria"])
         probs = {n: 1.0 / len(names) for n in names}
         probs[names[0]] = 0.7
         rest = (1 - probs[names[0]]) / (len(names) - 1)
         for n in names[1:]:
             probs[n] = rest
-        return {"answers": {"intent": {"type": "choice", "probabilities": probs}}}, 1.0
+        return {"answers": {"question": {"type": "choice", "probabilities": probs}}}, 1.0
 
     monkeypatch.setattr("semantic_classifier.classifier.decide", fake_decide)
     cache_dir = tmp_path / "s1-b"

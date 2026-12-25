@@ -1,151 +1,113 @@
-# 分类规则与模型配置
+# 规则与模型配置
 
-分类规则管业务语义，模型配置管连接参数。两份文件都使用 UTF-8 JSON。核心包不内置业务规则，调用方在构造 `Classifier` 时传入 `rules` 路径，或在 CLI 中传入 `--rules`。配置在构造实例时读取，修改后重新创建实例即可生效。
+## 业务规则
 
-## 最小规则示例
-
-下面这份示例同时保存在仓库的 [`config/rules.sample.json`](../config/rules.sample.json) 中，可直接运行和复制修改。
+一份规则描述一个分类任务。顶层必填 `instructions` 和 `options`，可选 `global_rules` 与 `label_meta`。以下示例允许“支付被拒”和“余额不足”共同说明同一个类别，两条判据只产生一个候选。
 
 ```json
 {
-  "intent": {
-    "instructions": "Route the current support request. Prefer the most specific issue.",
-    "options": [
-      {
-        "id": "PAYMENT_DECLINED",
-        "name": "Payment declined",
-        "definition": "The bank rejected a payment.",
-        "include": ["A retry after a declined authorization."],
-        "exclude": ["Money already debited."],
-        "samples": ["The bank would not authorize my purchase."]
-      },
-      {
-        "id": "MISSING_CREDIT",
-        "name": "Paid but not credited",
-        "definition": "The bank debited the account but the purchased credit never arrived."
-      },
-      {
-        "id": "OTHER",
-        "name": "Other request",
-        "definition": "No payment problem matching the two cases above."
-      }
-    ]
+  "instructions": "按用户描述的支付问题选择最符合的一类。",
+  "global_rules": [
+    {"id": "G1", "title": "判断依据", "text": "优先判断是否已扣款。"}
+  ],
+  "options": [
+    {
+      "id": "DECLINED",
+      "name": "支付失败",
+      "definition": "支付未能完成。",
+      "include": ["银行拒绝支付", "因余额不足而失败"],
+      "exclude": ["已扣款但未到账"],
+      "samples": ["为什么卡被拒了？"]
+    },
+    {"id": "CREDIT", "name": "扣款未到账", "definition": "已扣款，购买的额度未到账。"},
+    {"id": "OTHER", "name": "其他", "definition": "不符合上述情况。"}
+  ],
+  "label_meta": {"DECLINED": {"level1": "支付"}}
+}
+```
+
+| 字段 | 约束 |
+| --- | --- |
+| `instructions` | 非空字符串，写业务任务及裁决原则。后端负责添加输出格式要求。 |
+| `options` | 至少两个候选。System One 单次至多 255 个，LLM 的实际容量取决于服务。 |
+| `id` | 必填，非空业务编码，整份规则内唯一。没有保留编码。 |
+| `name` | 必填，模型看到的候选名称，非空且唯一。可与本项的 `id` 相同。 |
+| `definition` | 必填，非空类别定义。 |
+| `include`、`exclude`、`samples` | 可选的非空字符串数组，允许空数组。分别描述纳入、排除条件和示例。 |
+| `global_rules` | 可选数组。每项必须含 `text`，可带唯一 `id`、`title` 和字符串数组 `examples`。按声明顺序追加到指令。 |
+| `label_meta` | 可选对象，以已声明的业务编码为键，值为可 JSON 序列化的对象。可以只配置部分编码，只在本地使用。 |
+
+未知字段、重复 JSON 键、重复名称或编码都会导致校验失败。文件采用 UTF-8，支持 BOM。模型看到的是名称和判据，核心不会额外发送编码映射、元数据或评测答案。写在名称、判据或输入中的信息会随请求发送。
+
+## 模型连接
+
+`models` 是以 provider 名称为键的 JSON 对象。名称由调用方指定，协议由配置决定。可参考[仓库配置](../config/models.json)。以下模型名为占位示例。
+
+```json
+{
+  "decision": {
+    "backend": "systemone",
+    "base_url": "http://127.0.0.1:11434",
+    "model": "d3:4b",
+    "max_request_bytes": 60000
+  },
+  "chat": {
+    "backend": "llm",
+    "protocol": "openai",
+    "base_url": "http://127.0.0.1:8000/v1",
+    "model": "local-chat-model",
+    "rank_limit": 10,
+    "response_format": "label_enum",
+    "temperature": 0,
+    "max_tokens": 2048
+  },
+  "native": {
+    "backend": "llm",
+    "protocol": "ollama",
+    "base_url": "http://127.0.0.1:11434",
+    "model": "local-chat-model",
+    "response_format": "json_object",
+    "num_ctx": 8192
   }
 }
 ```
 
-保存为本地文件后，在项目根目录离线验证并试用：
+- 连接配置依次取显式 `models`、环境变量 `SEMANTIC_CLASSIFIER_MODELS` 指向的文件、包内配置。provider 依次取显式名称、`SEMANTIC_CLASSIFIER_PROVIDER`、名为 `ollama` 的条目、唯一条目。仍无法确定时要求显式指定。
+- 只校验选中的 provider。必填 `model`、`base_url`。`backend` 省略时兼容旧的 System One 连接。HTTP(S) 地址可带路径前缀，不得包含账号、密码、查询串或片段。
+- `timeout` 为正数，默认 90 秒，作用于 HTTP 连接和读写。`max_request_bytes` 为正整数，限制完整 JSON 请求的 UTF-8 字节数。超限会在联网前失败。模型上下文长度另受服务约束。
+- `api_key_env` 填写保存 Bearer token 的环境变量名。仅实际请求时读取密钥。远端使用密钥必须走 HTTPS。禁止把密钥直接写入规则或连接配置。临时配置可以保存在 `config/*.local.json`。
 
-```bash
-semantic-classifier validate --rules path/to/rules.json
-semantic-classifier classify "The money left my account but I received nothing." \
-  --rules path/to/rules.json
-```
-
-本地实验配置可以命名为 `config/*.local.json`（该模式已被 Git 忽略）。修改规则后可用 `semantic-classifier render --rules FILE` 离线查看编译后的完整请求 JSON 和 UTF-8 字节大小，无需连接模型。
-
-## 字段与约束
-
-顶层只允许 `intent`、可选的 `priority` 和可选的 `label_meta`。每个问题有 `instructions`、有序的 `options` 数组和可选的 `global_rules`：
-
-- 每个问题支持 2 到 255 个选项。这只是配置校验范围，模型服务还可能有更低的选项数、请求体字节数或上下文长度上限（超限通常返回 HTTP 4xx），调用方需要据此精简单次发送的判据或候选子集。
-- 主问题至少有两个不同的输出编码，且不能占用保留码 `PASS`。
-- JSON 文件中不允许重复键，也不允许未列出的额外字段。
-
-| 选项字段 | 必填 | 含义 |
-| --- | --- | --- |
-| `id` | 是 | 本地输出编码，模型不会看到。同一个编码可由多个语义选项共享。 |
-| `name` | 是 | 模型看到的选项名，也是请求 `criteria` 里的键；在同一问题内必须唯一。 |
-| `definition` | 是 | 该选项判断的核心语义。 |
-| `include` | 否 | 字符串数组，补充应当包含的情形。 |
-| `exclude` | 否 | 字符串数组，排除容易混淆的情形。 |
-| `samples` | 否 | 字符串数组，提供少量独立构造的例句。 |
-
-引擎按定义、包含、排除、示例的顺序拼接为一条选项描述，后三组分别加英文前缀 `Include `、`Exclude `、`E.g. `，片段之间以空格连接。可以把完整判据直接写进定义。
-
-在同一个问题内，多个选项共用一个 `id` 可以把宽泛意图拆成多个具体语义分别比较，再合并分数。例如把“无权操作他人账号”和“要求跳过身份验证”都映射到同一个拒答编码。没有任何具体类别适用时，应在规则中明确提供兜底选项。选项数量、名称、描述、示例和排列顺序都会影响结果，调整边界后需要重新评测相邻类别。
-
-## 可选的全局规则 `global_rules`
-
-当一组通用裁决原则不适合写进单个选项、又不希望全部揉进一段 `instructions` 时，可以在问题对象里声明 `global_rules`（`intent` 和 `priority` 各自独立配置）：
-
-```json
-{
-  "intent": {
-    "instructions": "Select the single best secondary ticket category.",
-    "global_rules": [
-      {
-        "id": "G01",
-        "title": "分类依据",
-        "text": "以工单描述里的事实和本次请求为主，标题只作补充。",
-        "examples": ["标题与正文冲突时按正文事实归类。"]
-      }
-    ],
-    "options": [ ... ]
-  }
-}
-```
-
-- `global_rules` 可选，缺省或空列表等价，不影响原有规则文件。
-- 每条规则必填非空字符串 `text`；可选 `id`（同一问题内不重复的非空字符串）、`title`（非空字符串）和 `examples`（字符串数组）。
-- 编译时按数组顺序把每条规则渲染为 `id title text`（缺省的可选字段跳过）后跟 `E.g. 示例`，各规则拼在基础 `instructions` 之后，以换行分隔。最终发送给模型的仍是普通的字符串 `instructions`，服务端无需支持新协议字段。`global_rules` 的内容和顺序变化会自动反映到 `Classifier.signature`。
-
-## 可选的优先判断
-
-在顶层增加 `priority`，结构与 `intent` 相同（同样支持可选 `global_rules`）。它必须包含保留编码 `PASS`，并至少包含一个已有的主问题编码；除 `PASS` 外的编码都必须是主问题已声明的输出编码。`PASS` 只用于优先判断，不会出现在最终排名中。合并公式见[设计方案](design.md)。
-
-## 本地标签元数据 `label_meta`
-
-`label_meta` 是一个以**主问题输出编码（`id`）**为键的 JSON 对象，值也是 JSON 对象（内容必须可 JSON 序列化且不含 NaN）。键必须是已声明的主问题输出编码，不能是未知编码或仅属于 `priority` 的编码。
-
-```json
-{
-  "intent": { "instructions": "...", "options": [ ... ] },
-  "label_meta": {
-    "一证多名": {"level1": "实名与证件", "type": "specific"},
-    "others": {"level1": "其他", "type": "fallback"}
-  }
-}
-```
-
-- 用于存放输出标签的层级归属、标签类型、展示信息等**本地属性**，适合多个选项共享一个输出编码（N:1）时避免元数据重复或冲突。
-- 它**永远不会进入模型请求**（不出现在 `instructions` 或 `criteria` 中）。Python 调用方通过 `classifier.label_meta` 读取深拷贝副本，可自行决定如何映射或应用兜底策略（核心模块不解释具体键名）。
-- 非空 `label_meta` 会计入 `signature`（键顺序不影响哈希），避免修改层级映射后误续跑旧评测；省略时与旧版签名规则完全一致。
-
-## 在 Python 中传入内存规则与子集
-
-除了 JSON 文件路径，`Classifier` 也接受已经读取的规则 `Mapping`（例如 `dict`），走完全相同的字段校验：
-
-```python
-rules = json.loads(Path("rules.json").read_text(encoding="utf-8"))
-classifier = Classifier(rules)  # 与 Classifier("rules.json") 等价
-```
-
-调用方可以在内存中裁剪 `intent.options` 生成候选子集规则（比如多阶段分类的候选重排），直接构造临时 `Classifier` 并复用它的 `request()`、`classify()` 和 `rank()`。核心模块本身不规定多阶段流程或 Top-K 策略。注意子集规则仍需满足至少 2 个选项、至少 2 个不同输出编码等通用约束。
-
-词语相近的场景应写出决定归类的差异，例如扣款是否已发生、隐私信息是用户主动提供还是要求系统读出、当前输入是否在修改上轮交易。避免依赖固定测试句或编号做匹配。若规则以英文编写，需要目标模型对英文判据与非英文输入有稳定判别能力；多语言边界建议同时用业务语言实测。
-
-## 选择模型
-
-`config/models.json` 保存通用服务连接配置，会随包安装，也可以通过 `--models` 或 `models=` 替换。`provider`（CLI 的 `--provider`）对应其中的键，默认 `ollama`。自定义本地模型配置可以另存为 `config/models.local.json` 并用 `--models` 指定。
+### LLM 专用字段
 
 | 字段 | 含义 |
 | --- | --- |
-| `base_url` | 服务根地址，可以带路径前缀。客户端追加 `/v1/systemone`。 |
-| `model` | 模型名。跨模型实验建议使用明确的模型标识。 |
-| `timeout` | 正数，HTTP 连接与读写超时秒数，默认 90。 |
-| `api_key_env` | 可选，存放令牌的环境变量名。远端带密钥的连接必须使用 HTTPS（本机地址除外）。 |
-| `max_request_bytes` | 可选，正整数。序列化后的 UTF-8 请求体字节数超过该值时，在发起 HTTP 连接前抛出 `DecisionError`（`model_call_ms` 为 `None`）。适合为已知有请求体大小上限的服务设置保护阈值。 |
+| `protocol` | 默认 `openai`，请求 `/v1/chat/completions`。`ollama` 请求 `/api/chat`。 |
+| `rank_limit` | 正整数，默认 10。实际生成排名上限取该值与候选数的较小值。 |
+| `temperature` | 0 至 2，默认 0。 |
+| `max_tokens` | 可选的正整数。Ollama 原生请求中映射为 `options.num_predict`。 |
+| `response_format` | 可省略依靠提示词，也可用 `json_object` 或 `label_enum`。后者使用当前候选名称生成 JSON Schema。服务需要支持所选格式。 |
+| `reasoning_effort` | OpenAI 兼容协议可选，透传非空字符串。 |
+| `num_ctx`、`seed` | Ollama 原生协议可选，分别为正整数和整数。 |
 
-未设置 `max_request_bytes` 时不在客户端预设大小上限；若服务端因报文过大返回 HTTP 413 等非 200 状态，错误信息会附带 `request_bytes` 便于定位。
+## 从旧规则迁移
 
-不要把密钥写进配置文件。使用 TypeSafe 时，先设置环境变量 `TYPESAFE_API_KEY`，再运行：
+1. 将旧 `question` 或 `intent` 内的 `instructions`、`global_rules` 和 `options` 移到顶层。保留顶层的 `label_meta`。
+2. 按业务分类表核对编码。若旧规则有同编码多选项，请依据业务规范整理同一个类别的判据。程序不会自动合并、拆分、创设类别。
+3. 历史上下文拼接、多问题融合放到调用方。把旧的 `prediction.scores` 改为 `prediction.ranking` 与 `prediction.probabilities`。使用概率前检查其是否为 `None`。
+4. 先离线运行 `validate` 和 `render`，然后使用新的评测输出路径。
 
-```bash
-semantic-classifier validate \
-  --rules sample/du-BSS/config/rules.json --provider typesafe
-semantic-classifier classify "How do I buy more data?" \
-  --rules sample/du-BSS/config/rules.json --provider typesafe --top-k 3
+广东移动的冻结规则已经一类一编码，可以在调用方做结构转换。以下示例在仓库根目录运行，使用根包的模型连接和通用 LLM 提示词，保留原实验文件。
+
+```python
+import json
+from pathlib import Path
+from semantic_classifier import Classifier
+
+path = Path("sample/gdmcc-ticket-classification/engine-llm/config/rules.json")
+old = json.loads(path.read_text(encoding="utf-8"))
+rules = {**old["intent"], "label_meta": old["label_meta"]}
+classifier = Classifier(rules, provider="splash")
+print(len(classifier.labels))  # 243
 ```
 
-第一条命令不连接服务。第二条会将当前输入和全部判据发往远端服务；如果传入历史，历史也会一并发送。调用远端服务前请确认业务文本允许外发。模型失败时不会自动切换到其他 provider。
+切换 provider 无需改变业务编码。大规则可能超过某个服务的限制，可由业务代码调用 [project 和 subset](api.md#派生分类器) 选择判据字段和候选。

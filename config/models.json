@@ -1,13 +1,27 @@
 {
   "ollama": {
+    "backend": "systemone",
     "base_url": "http://127.0.0.1:11434",
     "model": "d3:4b",
     "timeout": 90
   },
   "typesafe": {
+    "backend": "systemone",
     "base_url": "https://api.typesafe.ai",
     "model": "jev-latest",
     "api_key_env": "TYPESAFE_API_KEY",
     "timeout": 90
+  },
+  "splash": {
+    "backend": "llm",
+    "protocol": "openai",
+    "base_url": "http://127.0.0.1:8000/v1",
+    "model": "SC117/Qwen4-35B-A3B-abliterated-UD-GGUF:UD-Q4_K_XL",
+    "temperature": 0,
+    "timeout": 300,
+    "max_tokens": 2048,
+    "reasoning_effort": "low",
+    "response_format": "label_enum",
+    "rank_limit": 10
   }
 }

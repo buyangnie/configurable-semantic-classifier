@@ -7,7 +7,7 @@ name = "gdmcc-engine-jev"
 version = "0.1.0"
 description = "Two-stage System One ticket classification on local d3:4b"
 requires-python = ">=3.11"
-dependencies = ["configurable-semantic-classifier>=0.1.0"]
+dependencies = ["configurable-semantic-classifier>=0.2.0"]
 
 [dependency-groups]
 dev = ["pytest>=8,<10", "ruff>=0.11,<1"]

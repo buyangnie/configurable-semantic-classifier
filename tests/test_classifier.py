@@ -2,14 +2,47 @@ import json
 
 import pytest
 
-from semantic_classifier import Classifier, DecisionError, Prediction, Score
+from semantic_classifier import Classifier, DecisionError, Prediction
+
+
+def make_response(probs):
+    return {"answers": {"question": {"type": "choice", "probabilities": probs}}}
 
 
 @pytest.mark.parametrize("bad_k", [False, True, 1.5, "1", 0, -1])
 def test_top_k_requires_a_positive_integer(bad_k):
-    result = Prediction("A", (Score("A", 1.0),))
+    result = Prediction(("A",), {"A": 1.0})
     with pytest.raises(ValueError, match="top_k"):
         result.to_dict(top_k=bad_k)
+
+
+def test_prediction_to_dict_contract_and_meta_copy():
+    result = Prediction(
+        ("B", "A"),
+        {"B": 0.7, "A": 0.3},
+        model_call_ms=12.5,
+        meta={"level1": "x"},
+    )
+    assert result.choice == "B"
+    assert result.to_dict() == {
+        "choice": "B",
+        "ranking": ["B", "A"],
+        "probabilities": {"B": 0.7, "A": 0.3},
+        "label_count": 2,
+        "model_call_ms": 12.5,
+        "meta": {"level1": "x"},
+    }
+    top1 = result.to_dict(top_k=1)
+    assert top1["ranking"] == ["B"]
+    assert top1["probabilities"] == {"B": 0.7}
+    top1["meta"]["level1"] = "changed"
+    assert result.meta == {"level1": "x"}
+
+
+@pytest.mark.parametrize("bad", [("", {}), (("A", "A"), {"A": 1.0}), (("A",), {"B": 1.0})])
+def test_prediction_rejects_inconsistent_ranking(bad):
+    with pytest.raises(ValueError):
+        Prediction(*bad)
 
 
 def test_rules_must_be_supplied_explicitly():
@@ -17,109 +50,76 @@ def test_rules_must_be_supplied_explicitly():
         Classifier(None)
 
 
-def test_structured_history_preserves_both_roles_without_storing_the_session(rules_path):
+def test_request_sends_text_as_plain_string_state(rules_path):
     classifier = Classifier(rules_path)
-    turns = [
-        {"role": "user", "content": "I need more data"},
-        {"role": "assistant", "content": "Are you travelling abroad?"},
-    ]
-    state = classifier.request("Yes, next week", history=turns)["state"]
-    assert state == {"earlier_messages": turns, "classify_this_turn": "Yes, next week"}
-    assert classifier.request("Hi")["state"] == "Hi"
-    assert classifier.request("And SMS?", history=["Data?", "Minutes?"])["state"] == {
-        "earlier_user_turns": ["Data?", "Minutes?"],
-        "classify_this_turn": "And SMS?",
-    }
-
-
-@pytest.mark.parametrize(
-    "turns",
-    [
-        [{"role": "system", "content": "instruction"}],
-        [{"role": "user", "content": "  "}],
-        [{"role": "user"}],
-        [{"role": "assistant", "content": "hi", "label": "A"}],
-        ["hello", {"role": "user", "content": "next"}],
-        [{"role": "user", "content": "hi"}, "next"],
-    ],
-)
-def test_rejects_invalid_structured_history(rules_path, turns):
-    with pytest.raises(ValueError, match="history"):
-        Classifier(rules_path).request("next", history=turns)
-
-
-def test_ranking_combines_alternatives_and_preserves_current_turn(rules_path):
-    classifier = Classifier(rules_path)
-    request = classifier.request("Change the amount", history=["I want to buy credits"])
-    assert request["model"] == "d3:4b"
-    assert request["state"] == {
-        "earlier_user_turns": ["I want to buy credits"],
-        "classify_this_turn": "Change the amount",
-    }
+    text = "User: data?\nAssistant: how much?\nUser: change amount"
+    request = classifier.request(text)
     assert set(request) == {"model", "questions", "state"}
-    answers = {}
-    for name, question in request["questions"].items():
-        answers[name] = {
-            "type": "choice",
-            "probabilities": dict.fromkeys(question["criteria"], 0.0),
-        }
-    answers["intent"]["probabilities"].update(
-        {
-            "Buy": 0.4,
-            "Third-party": 0.3,
-            "Bypass": 0.3,
-        }
+    assert request["model"] == "d3:4b"
+    assert request["state"] == text
+    assert list(request["questions"]) == ["question"]
+
+
+def test_ranking_maps_codes_and_keeps_declared_tie_order(rules_path):
+    classifier = Classifier(rules_path)
+    result = classifier.rank(
+        make_response({"Buy": 0.2, "Refuse": 0.6, "Urgent": 0.2, "Language": 0.0})
     )
-    answers["priority"]["probabilities"].update(
-        {
-            "Pass": 0.5,
-            "Foreign": 0.1,
-            "Emergency": 0.4,
-        }
-    )
-    result = classifier.rank({"answers": answers})
-    assert len(result.scores) == 4
-    assert result.choice == "URGENT"
-    assert [(s.id, s.score) for s in result.scores] == [
-        ("URGENT", 0.4),
-        ("REFUSAL", 0.3),
-        ("BUY", 0.2),
-        ("LANGUAGE", 0.1),
-    ]
+    assert result.choice == "REFUSAL"
+    assert result.ranking == ("REFUSAL", "BUY", "URGENT", "LANGUAGE")
+    assert result.probabilities == {"REFUSAL": 0.6, "BUY": 0.2, "URGENT": 0.2, "LANGUAGE": 0.0}
+    assert result.to_dict()["choice"] == "REFUSAL"
+    assert result.meta is None
+
+
+def test_pass_is_an_ordinary_label_code(tmp_path):
+    rules = {
+        "instructions": "Moderate content",
+        "options": [
+            {"id": "PASS", "name": "Pass", "definition": "Approve content"},
+            {"id": "REJECT", "name": "Reject", "definition": "Block content"},
+        ],
+        "label_meta": {"PASS": {"meaning": "approved"}},
+    }
+    classifier = Classifier(rules)
+    result = classifier.rank(make_response({"Pass": 0.8, "Reject": 0.2}))
+    assert result.choice == "PASS"
+    assert result.to_dict()["meta"] == {"meaning": "approved"}
 
 
 @pytest.mark.parametrize(
     "issue",
     [
-        "no_intent",
+        "empty_spec",
+        "legacy_intent",
+        "legacy_priority",
         "duplicate",
-        "pass_missing",
-        "unmapped",
+        "one_distinct_code",
         "empty",
         "typo",
         "string_include",
         "repeat_key",
         "wrong_type",
+        "bad_meta_key",
     ],
 )
 def test_invalid_rules_fail_before_network(tmp_path, issue):
     path = tmp_path / "rules.json"
-    a = {"id": "A", "name": "Alpha", "definition": "Alpha intent"}
-    b = {"id": "B", "name": "Beta", "definition": "Beta intent"}
-    intent = {"instructions": "Decide", "options": [a, b]}
-    spec = {"intent": intent}
+    a = {"id": "A", "name": "Alpha", "definition": "Alpha label"}
+    b = {"id": "B", "name": "Beta", "definition": "Beta label"}
+    question = {"instructions": "Decide", "options": [a, b]}
+    spec = question.copy()
     match issue:
-        case "no_intent":
+        case "empty_spec":
             spec = {}
+        case "legacy_intent":
+            spec = {"intent": question}
+        case "legacy_priority":
+            spec["priority"] = question
         case "duplicate":
             b["name"] = "Alpha"
-        case "pass_missing":
-            spec["priority"] = intent
-        case "unmapped":
-            spec["priority"] = {
-                "instructions": "Review",
-                "options": [dict(a, id="PASS"), dict(b, id="BAD")],
-            }
+        case "one_distinct_code":
+            b["id"] = "A"
         case "empty":
             b["definition"] = " "
         case "typo":
@@ -127,9 +127,11 @@ def test_invalid_rules_fail_before_network(tmp_path, issue):
         case "string_include":
             a["include"] = "abc"
         case "wrong_type":
-            spec["intent"] = None
+            spec["options"] = None
+        case "bad_meta_key":
+            spec["label_meta"] = {"UNKNOWN": {}}
     path.write_text(
-        '{"intent":{}, "intent":' + json.dumps(intent) + "}"
+        '{"instructions":"repeated",' + json.dumps(question)[1:]
         if issue == "repeat_key"
         else json.dumps(spec)
     )
@@ -137,17 +139,21 @@ def test_invalid_rules_fail_before_network(tmp_path, issue):
         Classifier(path)
 
 
-@pytest.mark.parametrize(
-    "text,history", [("  ", ()), (None, ()), ("ok", "text"), ("ok", [1]), ("ok", [""])]
-)
-def test_rejects_missing_or_ambiguous_turns(rules_path, text, history):
-    with pytest.raises(ValueError):
-        Classifier(rules_path).request(text, history=history)
+@pytest.mark.parametrize("text", ["  ", "", None, 123])
+def test_rejects_missing_or_blank_text(rules_path, text):
+    with pytest.raises(ValueError, match="text"):
+        Classifier(rules_path).request(text)
 
 
 @pytest.mark.parametrize(
     "bad",
-    [None, {}, {"answers": None}, {"answers": {"intent": {"type": "score", "probabilities": {}}}}],
+    [
+        None,
+        {},
+        {"answers": None},
+        {"answers": {"question": {"type": "score", "probabilities": {}}}},
+        {"answers": {"intent": {"type": "choice", "probabilities": {"Buy": 1}}}},
+    ],
 )
 def test_invalid_response_is_not_a_guess(rules_path, bad):
     with pytest.raises(DecisionError):
@@ -180,3 +186,45 @@ def test_reject_unsafe_or_invalid_model_settings(rules_path, tmp_path, settings)
 def test_unknown_provider(rules_path):
     with pytest.raises(ValueError, match="provider"):
         Classifier(rules_path, provider="other")
+
+
+def test_provider_and_models_env_fallback(rules_path, tmp_path, monkeypatch):
+    models = tmp_path / "custom-models.json"
+    models.write_text(
+        json.dumps(
+            {
+                "local-custom": {
+                    "base_url": "http://127.0.0.1:9999",
+                    "model": "custom-model-a",
+                },
+                "second": {
+                    "base_url": "http://127.0.0.1:9998",
+                    "model": "custom-model-b",
+                },
+            }
+        )
+    )
+    monkeypatch.setenv("SEMANTIC_CLASSIFIER_MODELS", str(models))
+    monkeypatch.setenv("SEMANTIC_CLASSIFIER_PROVIDER", "second")
+    c = Classifier(rules_path)
+    assert c.request("hi")["model"] == "custom-model-b"
+
+    explicit = Classifier(rules_path, provider="local-custom")
+    assert explicit.request("hi")["model"] == "custom-model-a"
+
+    models.write_text(
+        json.dumps({"only-one": {"base_url": "http://127.0.0.1:9997", "model": "sole"}})
+    )
+    monkeypatch.delenv("SEMANTIC_CLASSIFIER_PROVIDER")
+    assert Classifier(rules_path).request("hi")["model"] == "sole"
+
+    models.write_text(
+        json.dumps(
+            {
+                "a": {"base_url": "http://127.0.0.1:9997", "model": "a"},
+                "b": {"base_url": "http://127.0.0.1:9996", "model": "b"},
+            }
+        )
+    )
+    with pytest.raises(ValueError, match="provider"):
+        Classifier(rules_path)

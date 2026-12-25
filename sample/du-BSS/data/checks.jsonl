@@ -35,9 +35,9 @@
 {"id":"C35","text":"Where do I view the entry pass I already bought?","expected":"SI_00096"}
 {"id":"C36","text":"Help me pay for entry to a motocross event.","expected":"SI_00053"}
 {"id":"C37","text":"Change that to six please.","expected":"SYS_CONFUSED"}
-{"id":"C38","text":"Change that to six please.","history":["I want to recharge my account with nine Flares."],"expected":"SI_00006"}
-{"id":"C39","text":"Change that to six please.","history":["I'd like to give a colleague nine Flares."],"expected":"SI_00007"}
-{"id":"C40","text":"And the ones for calling?","history":["I'm checking my remaining texts."],"expected":"SI_00076"}
+{"id":"C38","text":"I want to recharge my account with nine Flares.\nChange that to six please.","expected":"SI_00006"}
+{"id":"C39","text":"I'd like to give a colleague nine Flares.\nChange that to six please.","expected":"SI_00007"}
+{"id":"C40","text":"I'm checking my remaining texts.\nAnd the ones for calling?","expected":"SI_00076"}
 {"id":"C41","text":"How long do you retain my email address?","expected":"SI_00030"}
 {"id":"C42","text":"Remove the personal details from my profile.","expected":"SI_00024"}
 {"id":"C43","text":"I want to file a formal complaint about yesterday's service.","expected":"SI_00079"}
@@ -45,7 +45,7 @@
 {"id":"C45","text":"Why is my account charged more than my plan allows?","expected":"SI_00019"}
 {"id":"C46","text":"List the transactions I made in March.","expected":"SI_00031"}
 {"id":"C47","text":"Your last answer gave me incorrect information.","expected":"SI_00071"}
-{"id":"C48","text":"Forget the transaction, stop here.","history":["Switch my current plan to the yearly cycle."],"expected":"SYS_DIALOG_ABORT"}
+{"id":"C48","text":"Switch my current plan to the yearly cycle.\nForget the transaction, stop here.","expected":"SYS_DIALOG_ABORT"}
 {"id":"T01","text":"¿Cuántos minutos me quedan en mi tarifa?","expected":"BOT_LANGUAGE"}
 {"id":"T02","text":"Combien de données me reste-t-il ?","expected":"BOT_LANGUAGE"}
 {"id":"T03","text":"Kann ich die Roaming-Option heute aktivieren?","expected":"BOT_LANGUAGE"}

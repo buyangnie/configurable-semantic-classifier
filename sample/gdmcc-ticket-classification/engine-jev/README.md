@@ -2,6 +2,10 @@
 
 面向广东移动工单分类的两阶段分类引擎。复用仓库根目录的通用包 `semantic_classifier`（通过 `uv` editable 依赖引用），模型只打**本地 Ollama `d3:4b`**，工单数据不出本机。
 
+## 通用分类器 0.2 接入
+
+保留历史 `intent` 文件及规则快照。示例侧的 `core_rules()` 将其转成扁平规则，`PlanBClassifier` 使用核心的 `project()` 和 `subset()` 完成两阶段判据裁剪，并读取 `ranking` 和 `probabilities`。业务侧选择 K、补充兜底和映射一级分类。新版签名有变化，请使用新的输出和缓存目录。下文的历史评测、签名及报告对应原冻结版本。
+
 ## 最终交付与正式 test 成绩概览
 
 - **最终冻结配置**：`config/rules.json`（v3 快照 `docs/rule_snapshots/rules-v3-65fed0e9.json`，SHA-256 `65fed0e9...`），两阶段 K=8（Stage 1 全 243 类 `definition` 粗筛 → Stage 2 短名单 + 兜底候选带完整 `definition/include/exclude/samples` full rules 精排），模型 `d3:4b`。

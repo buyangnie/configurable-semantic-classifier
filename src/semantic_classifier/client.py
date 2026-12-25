@@ -1,4 +1,4 @@
-"""System One HTTP transport. Credentials are read only for the selected endpoint."""
+"""HTTP transport for single model calls. Credentials are read only for the selected endpoint."""
 
 import http.client
 import json
@@ -6,9 +6,11 @@ import os
 from time import perf_counter_ns
 from urllib.parse import urlsplit
 
+from .config import unique_keys
+
 
 class DecisionError(RuntimeError):
-    """Failed System One request or invalid model response."""
+    """Failed model request or invalid model response."""
 
     def __init__(self, message: str, *, model_call_ms: float | None = None):
         super().__init__(message)
@@ -24,6 +26,19 @@ def _elapsed_ms(start: int) -> float:
     return round((perf_counter_ns() - start) / 1_000_000, 3)
 
 
+def endpoint_path(settings: dict) -> str:
+    prefix = urlsplit(settings["base_url"]).path.rstrip("/")
+    if settings.get("backend", "systemone") == "systemone":
+        root, route = "/v1", "/systemone"
+    elif settings["protocol"] == "ollama":
+        root, route = "/api", "/chat"
+    else:
+        root, route = "/v1", "/chat/completions"
+    if prefix.endswith(root + route) or (route == "/chat/completions" and prefix.endswith(route)):
+        return prefix
+    return prefix + ("" if prefix.endswith(root) else root) + route
+
+
 def decide(settings: dict, payload: dict) -> tuple[dict, float]:
     """Time one HTTP exchange, excluding request encoding and response parsing."""
     url = urlsplit(settings["base_url"])
@@ -35,7 +50,7 @@ def decide(settings: dict, payload: dict) -> tuple[dict, float]:
         if not token.isascii() or not token.isprintable() or " " in token:
             raise DecisionError(f"Invalid bearer token in {env}")
         headers["Authorization"] = f"Bearer {token}"
-    path = url.path.rstrip("/") + "/v1/systemone"
+    path = endpoint_path(settings)
     body = json.dumps(payload, ensure_ascii=False).encode()
     limit = settings.get("max_request_bytes")
     if limit is not None and len(body) > limit:
@@ -53,18 +68,18 @@ def decide(settings: dict, payload: dict) -> tuple[dict, float]:
         elapsed = _elapsed_ms(start)
     except (OSError, http.client.HTTPException) as exc:
         raise DecisionError(
-            f"System One connection to {url.hostname} failed: {type(exc).__name__}",
+            f"Model connection to {url.hostname} failed: {type(exc).__name__}",
             model_call_ms=_elapsed_ms(start),
         ) from exc
     finally:
         conn.close()
     if response.status != 200:
         raise DecisionError(
-            f"System One returned HTTP {response.status} from {url.hostname} "
+            f"Model returned HTTP {response.status} from {url.hostname} "
             f"(request_bytes={len(body)})",
             model_call_ms=elapsed,
         )
     try:
-        return json.loads(raw), elapsed
-    except (UnicodeError, json.JSONDecodeError) as exc:
-        raise DecisionError("System One returned invalid JSON", model_call_ms=elapsed) from exc
+        return json.loads(raw, object_pairs_hook=unique_keys), elapsed
+    except (ValueError, RecursionError) as exc:
+        raise DecisionError("Model returned invalid JSON", model_call_ms=elapsed) from exc

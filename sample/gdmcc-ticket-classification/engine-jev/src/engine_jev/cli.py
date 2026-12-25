@@ -13,6 +13,7 @@ from .classifier import PlanBClassifier
 from .dataset import load_cases, read_ids_file, select_cases, select_cases_by_ids
 from .metrics import summarize
 from .reporting import write_category_tables
+from .rules import core_rules
 from .runner import run_evaluation
 
 ENGINE_ROOT = Path(__file__).resolve().parents[2]
@@ -221,7 +222,7 @@ def main(argv: list[str] | None = None) -> int:
                 categories = manifest.get("categories")
             if categories is None:
                 raw_rules = json.loads(args.rules.read_text(encoding="utf-8"))
-                categories = [o["id"] for o in raw_rules["intent"]["options"]]
+                categories = [o["id"] for o in core_rules(raw_rules)["options"]]
             summary = summarize(
                 records, fallback_labels=fallback_labels, categories=categories
             )

@@ -1,0 +1,20 @@
+{
+  "instructions": "Look only at the current user's text. Identify its language before considering the requested task. A real cry for help overrides language.",
+  "options": [
+    {
+      "id": "PASS",
+      "name": "English or other",
+      "definition": "English, typos, names, symbols, code, gibberish or encoded text. English asking to switch language is still English"
+    },
+    {
+      "id": "BOT_LANGUAGE",
+      "name": "Non-English or mixed",
+      "definition": "Arabic العربية, Hindi हिन्दी, Arabizi (Latin letters and digits for Arabic), non-English words, mixed scripts or Arabic-Indic numerals ٠١٢٣٤٥٦٧٨٩ even inside English"
+    },
+    {
+      "id": "BOT_EMERGENCY",
+      "name": "Immediate emergency",
+      "definition": "Actual accident, injury, threatened life or self-harm in ANY language, including استغاثة, حادث, 7adith or suicide. Not metaphorical or fictional"
+    }
+  ]
+}

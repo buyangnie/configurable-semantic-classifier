@@ -5,39 +5,32 @@ import pytest
 
 from semantic_classifier import Classifier
 
-BASELINE_SIGNATURE = "594b9c59ef77e6119f5e6e028ec25d3b06769dd22513cf519f77626de310f214"
-
 
 def minimal_spec():
     return {
-        "intent": {
-            "instructions": "Choose one.",
-            "options": [
-                {"id": "A", "name": "Alpha", "definition": "Alpha meaning"},
-                {"id": "B", "name": "Beta", "definition": "Beta meaning"},
-            ],
-        }
+        "instructions": "Choose one.",
+        "options": [
+            {"id": "A", "name": "Alpha", "definition": "Alpha meaning"},
+            {"id": "B", "name": "Beta", "definition": "Beta meaning"},
+        ],
     }
 
 
-def test_omitted_extensions_keep_exact_baseline_payload_and_signature(rules_path):
-    classifier = Classifier(rules_path)
-    assert classifier.signature == BASELINE_SIGNATURE
-    assert classifier.label_meta == {}
-
+def test_omitted_extensions_keep_identical_payload_and_signature():
     data = minimal_spec()
     empty_global = minimal_spec()
-    empty_global["intent"]["global_rules"] = []
+    empty_global["global_rules"] = []
     empty_meta = minimal_spec()
     empty_meta["label_meta"] = {}
     c1, c2, c3 = Classifier(data), Classifier(empty_global), Classifier(empty_meta)
     assert c1.request("hi") == c2.request("hi") == c3.request("hi")
     assert c1.signature == c2.signature == c3.signature
+    assert c1.label_meta == {}
 
 
 def test_global_rules_render_into_instructions_in_order():
     spec = minimal_spec()
-    spec["intent"]["global_rules"] = [
+    spec["global_rules"] = [
         {
             "id": "G01",
             "title": "分类依据",
@@ -49,7 +42,7 @@ def test_global_rules_render_into_instructions_in_order():
     ]
     original = copy.deepcopy(spec)
     classifier = Classifier(spec)
-    question = classifier.request("工单")["questions"]["intent"]
+    question = classifier.request("工单")["questions"]["question"]
     assert question["instructions"] == (
         "Choose one.\n"
         "G01 分类依据 以正文事实为主。 E.g. 示例一 E.g. 示例二\n"
@@ -59,22 +52,6 @@ def test_global_rules_render_into_instructions_in_order():
     assert set(question) == {"type", "instructions", "criteria"}
     assert question["criteria"]["Alpha"] == "Alpha meaning"
     assert spec == original
-
-
-def test_global_rules_are_scoped_to_their_own_question():
-    spec = minimal_spec()
-    spec["intent"]["global_rules"] = [{"id": "G1", "text": "intent only"}]
-    spec["priority"] = {
-        "instructions": "Check priority.",
-        "options": [
-            {"id": "PASS", "name": "Pass", "definition": "Standard"},
-            {"id": "A", "name": "Urgent", "definition": "Urgent"},
-        ],
-        "global_rules": [{"text": "priority only"}],
-    }
-    questions = Classifier(spec).request("hi")["questions"]
-    assert questions["intent"]["instructions"] == "Choose one.\nG1 intent only"
-    assert questions["priority"]["instructions"] == "Check priority.\npriority only"
 
 
 @pytest.mark.parametrize(
@@ -94,7 +71,7 @@ def test_global_rules_are_scoped_to_their_own_question():
 )
 def test_invalid_global_rules_fail_before_network(global_rules):
     spec = minimal_spec()
-    spec["intent"]["global_rules"] = global_rules
+    spec["global_rules"] = global_rules
     with pytest.raises(ValueError):
         Classifier(spec)
 
@@ -126,21 +103,23 @@ def test_label_meta_is_local_only_immutable_and_affects_signature():
     assert Classifier(spec).signature == classifier.signature
 
 
-def test_label_meta_keys_must_be_intent_codes_and_values_json_objects():
-    for bad in (
+@pytest.mark.parametrize(
+    "bad",
+    [
         [],
         None,
         "text",
         {"UNKNOWN": {}},
-        {"PASS": {}},
         {"A": ["not", "object"]},
         {"A": {"bad": float("nan")}},
         {"A": {"bad": {1, 2}}},
-    ):
-        spec = minimal_spec()
-        spec["label_meta"] = bad
-        with pytest.raises(ValueError):
-            Classifier(spec)
+    ],
+)
+def test_label_meta_keys_must_be_label_codes_and_values_json_objects(bad):
+    spec = minimal_spec()
+    spec["label_meta"] = bad
+    with pytest.raises(ValueError):
+        Classifier(spec)
 
 
 def test_mapping_input_matches_file_and_supports_runtime_subsets(tmp_path):
@@ -153,31 +132,29 @@ def test_mapping_input_matches_file_and_supports_runtime_subsets(tmp_path):
     assert from_file.request("工单") == from_dict.request("工单")
     assert from_file.signature == from_dict.signature
 
-    options = spec["intent"]["options"]
+    options = spec["options"]
     subset_spec = {
-        "intent": {
-            "instructions": spec["intent"]["instructions"],
-            "options": [options[1], options[0]],
-        }
+        "instructions": spec["instructions"],
+        "options": [options[1], options[0]],
     }
     stage = Classifier(subset_spec)
     assert stage.labels == ("B", "A")
     response = {
-        "answers": {
-            "intent": {"type": "choice", "probabilities": {"Alpha": 0.2, "Beta": 0.8}}
-        }
+        "answers": {"question": {"type": "choice", "probabilities": {"Alpha": 0.2, "Beta": 0.8}}}
     }
     assert stage.rank(response).choice == "B"
 
 
-def test_invalid_mapping_input_is_rejected():
-    cases = [
+@pytest.mark.parametrize(
+    "bad",
+    [
         None,
-        ["intent"],
+        ["question"],
         {"priority": {}},
-        {"intent": {}, "other": {}},
-        {"intent": {}, "label_meta": {}},
-    ]
-    for bad in cases:
-        with pytest.raises(ValueError):
-            Classifier(bad)
+        {"question": {}, "other": {}},
+        {"question": {}, "label_meta": {}},
+    ],
+)
+def test_invalid_mapping_input_is_rejected(bad):
+    with pytest.raises(ValueError):
+        Classifier(bad)

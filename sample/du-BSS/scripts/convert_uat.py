@@ -1,10 +1,13 @@
-"""Convert the du-BSS UAT workbook into the generic classifier's JSONL format."""
+"""Convert the du-BSS UAT workbook into plain-text JSONL with context inlined."""
 
 import argparse
 import json
 import sys
 from pathlib import Path
 from zipfile import BadZipFile
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from dubss_classifier import format_input  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -34,11 +37,13 @@ def build_cases(source: Path) -> list[dict]:
                     continue
                 text = str(text)
                 if expected is not None and str(expected).strip():
-                    case = {"id": key, "text": text}
-                    if previous:
-                        case["history"] = list(previous)
-                    case["expected"] = str(expected).strip()
-                    cases.append(case)
+                    cases.append(
+                        {
+                            "id": key,
+                            "text": format_input(text, previous),
+                            "expected": str(expected).strip(),
+                        }
+                    )
                 if prefix == "M":
                     previous.append(text)
     finally:

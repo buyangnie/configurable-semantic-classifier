@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 from semantic_classifier import Classifier
+from semantic_classifier.config import load_rules
 
 from engine_jev.classifier import PlanBClassifier
 from engine_jev.dataset import (
@@ -12,7 +13,7 @@ from engine_jev.dataset import (
     select_cases,
     select_cases_by_ids,
 )
-from engine_jev.rules import build_stage1_rules, build_stage2_rules, label_levels
+from engine_jev.rules import build_stage1_rules, build_stage2_rules, core_rules, label_levels
 
 ENGINE_ROOT = Path(__file__).resolve().parents[1]
 
@@ -20,16 +21,14 @@ ENGINE_ROOT = Path(__file__).resolve().parents[1]
 def test_repository_rules_config_is_valid_and_compact_stage1_fits_budget():
     rules_path = ENGINE_ROOT / "config" / "rules.json"
     models_path = ENGINE_ROOT / "config" / "models.json"
-    full = Classifier(rules_path, models=models_path)
+    full = Classifier(core_rules(load_rules(rules_path)), models=models_path)
     assert len(full.labels) == 243
     assert "redirect_to_human" not in full.labels
     levels = label_levels(json.loads(rules_path.read_text(encoding="utf-8")))
     assert len(levels) == 243 and len(set(levels.values())) == 33
 
     compact = Classifier(
-        build_stage1_rules(
-            json.loads(rules_path.read_text(encoding="utf-8")), ("definition",)
-        ),
+        core_rules(build_stage1_rules(load_rules(rules_path), ("definition",))),
         models=models_path,
     )
     long_ticket = format_ticket_text("标题" * 100, "描述" * 1500)

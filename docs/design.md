@@ -1,77 +1,34 @@
-# 语义分类方案
+# 设计说明
 
-## 设计目标
-
-调用方只负责提供文本和本会话历史，业务人员通过配置维护分类边界。分类器不执行业务操作，不从标注语料检索答案，也不使用关键词规则或生成式模型补判。
+同一份规则声明候选和判据。一个编码只产生一个候选，两种后端都从同一组业务编码中选择。输入是调用方准备好的字符串，输出为一个首选编码和有序候选。
 
 ```mermaid
 flowchart LR
-    R[分类配置] --> Q[编译语义选项]
-    T[当前输入和历史] --> M[System One 请求]
-    Q --> M
-    M --> A[主问题的选项概率]
-    M --> B[可选的优先判断概率]
-    A --> C[按输出编码汇总]
-    B --> D[合并分数]
-    C --> D
-    D --> E[完整降序结果]
+    A[规则] --> B[校验唯一编码和名称]
+    B --> C[Classifier]
+    M[模型连接配置] --> C
+    T[输入字符串] --> C
+    C --> S[System One]
+    C --> L[LLM 排名]
+    S --> P[Prediction]
+    L --> P
+    P --> D[SDK 与 CLI]
 ```
 
-## 请求与历史消息
+## 实现分工
 
-[Python SDK 和 CLI](api.md) 共用 `Classifier`。分类器向决策模型的 `POST /v1/systemone` 发送 `model`、`state` 和 `questions`。
+- [rules.py](../src/semantic_classifier/rules.py) 读取有序候选，校验业务编码、名称、全局规则和本地元数据。只接受显式规则。
+- [classifier.py](../src/semantic_classifier/classifier.py) 构造后端、处理单条分类、生成签名。候选子集和判据投影均不触发推理。
+- [config.py](../src/semantic_classifier/config.py) 校验连接参数。[client.py](../src/semantic_classifier/client.py) 只向选定的服务发送一次 HTTP 请求，统一处理鉴权、字节限制、计时和失败。错误消息不包含响应正文。
+- [prediction.py](../src/semantic_classifier/prediction.py) 约束结果，保证首选与排名一致。仅输出时截断，评测日志保留实际返回的全部排名。
+- [predict.py](../src/semantic_classifier/predict.py) 支持开放输入流和按序并发预测。[evaluation.py](../src/semantic_classifier/evaluation.py) 处理带标注的评测和续跑。
 
-无历史时 `state` 是当前文本。历史只含用户消息时，使用以下结构。
+## 两种模型的协议差异
 
-```json
-{
-  "earlier_user_turns": ["I would like to send three Flares to a friend."],
-  "classify_this_turn": "Can I change it to four?"
-}
-```
+[System One](../src/semantic_classifier/backends/systemone.py) 把候选名称和判据编译成 `criteria`。定义之后依次追加带 `Include`、`Exclude`、`E.g.` 的判据。请求发送至 `/v1/systemone`，`state` 等于输入原文。`questions.question` 仅是该协议中的字段，业务规则无需声明问题。
 
-带角色的历史会保留用户与助手消息的顺序和内容。
+响应中的 `answers.question` 须为 `choice`，`probabilities` 的键必须恰好是所有候选名称。概率为 [0,1] 范围的数字，总和与 1 的绝对误差不超过 1e-5。模型返回顺序不影响同分时的规则顺序。分布针对本次候选集合，不能直接当作业务准确率或跨候选集比较的置信度。
 
-```json
-{
-  "earlier_messages": [
-    {"role": "user", "content": "How much mobile data is left?"},
-    {"role": "assistant", "content": "Your data balance is 2 GB."}
-  ],
-  "classify_this_turn": "And minutes?"
-}
-```
+[LLM](../src/semantic_classifier/backends/llm.py) 把任务、全局规则、判据及输出要求编入系统消息，用户消息只含原始输入。读取 OpenAI 兼容响应的 `choices[0].message.content` 或 Ollama 的 `message.content`，要求是只含 `labels` 数组的 JSON 对象。拒绝空排名、重复名称、未知名称、超限排名、截断响应及非 JSON 内容。按模型顺序映射业务编码，不解析推理过程，不补分数。
 
-分类器不保存会话。调用方在每次分类时选择一种历史格式，历史消息放入 `state`，分类判据放入 `questions`。问题中的可选 `global_rules` 在本地按序编译进该问题的 `instructions`，不改变 System One 报文结构。顶层可选 `label_meta`（按主问题输出编码存储的层级、类型等本地属性）只留在本地供调用方查询，从不写入 `state` 或 `questions`。
-
-`intent` 和可选的 `priority` 都读取同一个状态。前者识别用户诉求，后者独立判断是否需要优先处理。两题之间不传递中间结果。对接已有客户端时，可自行发送 `request()` 返回的字典，再调用 `rank(response)` 得到相同结构的结果。
-
-分类器允许多种语义对应一个意图编码。例如读取他人资料和要求跳过验证都可以归入同一个拒答编码。分开描述这些语义，有助于模型在同一问题中比较违规要求与正常业务。语义选项数量会影响总分，增加选项后需要复验相邻类别。
-
-## 排序怎么算
-
-1. 主问题中所有输出编码相同的选项，其概率相加得到主分数 M(c)。
-2. 若没有优先判断，直接使用 M(c)。否则对优先判断也按编码相加，得到 P(c)。保留码 `PASS` 表示采用主问题的判断。
-3. 最终分数为 `S(c) = P(PASS) × M(c) + P(c)`。优先判断中未列出的编码，其 P(c) 为 0。
-4. 从高到低排序。同分时，先出现在主问题配置中的编码排在前面。第一名为 `choice`。
-
-例如主问题给购买 0.40，两种拒答理由各 0.30。优先判断给常规 0.50、紧急求助 0.40、语言限制 0.10。合并后的四个分数如下。
-
-| 意图 | 主分数 | 优先判断直接分配 | 最终分数 |
-| --- | ---: | ---: | ---: |
-| 紧急求助 | 0 | 0.40 | 0.40 |
-| 拒答 | 0.60 | 0 | 0.30 |
-| 购买 | 0.40 | 0 | 0.20 |
-| 语言限制 | 0 | 0.10 | 0.10 |
-
-`PASS` 不出现在最终列表中。两题各自的概率总和为 1 时，最终分数总和也为 1。服务返回的单题 `confidence` 不作为类别分数。该公式是软合并，无法保证紧急意图在每条输入上必定胜出。
-
-## 模块边界与失败行为
-
-- [cli.py](../src/semantic_classifier/cli.py) 解析命令行参数并调用 SDK。
-- [config.py](../src/semantic_classifier/config.py) 读取并校验 JSON 文件或内存映射，按配置顺序生成每个选项的文本、编码映射和全局规则指令，并校验本地 `label_meta`。
-- [client.py](../src/semantic_classifier/client.py) 调用已配置的决策模型，处理鉴权、`max_request_bytes` 预检、超时和错误。请求失败时不会自动切换模型。
-- [classifier.py](../src/semantic_classifier/classifier.py) 负责准备状态、检查概率分布和排序。缺少选项、额外选项、非法数值或明显不归一的分布会抛出 `DecisionError`。
-- [evaluation.py](../src/semantic_classifier/evaluation.py) 读取数据集，检查标签，保存预测并评分。预期意图和样本行号不进入模型请求。
-
-调用方应处理输入或配置的 `ValueError`、文件访问的 `OSError` 和模型服务的 `DecisionError`。调用失败不计作某个业务意图。
+两者都在本地用首选编码查询 `label_meta`。业务工程自行拼接历史、筛选候选、合并多次判断或决定转人工。核心不预留特定编码，也不内置业务流程。

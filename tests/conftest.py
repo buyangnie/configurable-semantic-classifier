@@ -9,32 +9,18 @@ def rules_path(tmp_path):
     path.write_text(
         json.dumps(
             {
-                "intent": {
-                    "instructions": "Choose the intent",
-                    "options": [
-                        {"id": "BUY", "name": "Buy", "definition": "Buy credits"},
-                        {
-                            "id": "REFUSAL",
-                            "name": "Third-party",
-                            "definition": "Access another account",
-                        },
-                        {
-                            "id": "REFUSAL",
-                            "name": "Bypass",
-                            "definition": "Skip verification",
-                        },
-                        {"id": "URGENT", "name": "Urgent", "definition": "Immediate danger"},
-                        {"id": "LANGUAGE", "name": "Language", "definition": "Other language"},
-                    ],
-                },
-                "priority": {
-                    "instructions": "Check overrides",
-                    "options": [
-                        {"id": "PASS", "name": "Pass", "definition": "Standard handling"},
-                        {"id": "LANGUAGE", "name": "Foreign", "definition": "Foreign language"},
-                        {"id": "URGENT", "name": "Emergency", "definition": "Emergency"},
-                    ],
-                },
+                "instructions": "Classify the input",
+                "options": [
+                    {"id": "BUY", "name": "Buy", "definition": "Buy credits"},
+                    {
+                        "id": "REFUSAL",
+                        "name": "Refuse",
+                        "definition": "Disallowed request",
+                        "include": ["Access another account", "Skip verification"],
+                    },
+                    {"id": "URGENT", "name": "Urgent", "definition": "Immediate danger"},
+                    {"id": "LANGUAGE", "name": "Language", "definition": "Other language"},
+                ],
             }
         ),
         encoding="utf-8",
