@@ -1,0 +1,1340 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>工单标注工作台</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --surface: #f9f9f9;
+    --surface-hover: #f4f4f4;
+    --selected: #ededed;
+    --border: #ececec;
+    --border-strong: #d9d9d9;
+    --text: #0d0d0d;
+    --text-2: #5d5d5d;
+    --text-3: #8e8e8e;
+    --green: #10a37f;
+    --green-bg: #e8f7f2;
+    --green-text: #0b7a5e;
+    --amber-bg: #fff7e6;
+    --amber-text: #b45309;
+    --red-bg: #fef2f2;
+    --red-text: #dc2626;
+    --blue-bg: #eff6ff;
+    --blue-text: #2563eb;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", "PingFang SC",
+      "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    color: var(--text); background: var(--bg); font-size: 13px; -webkit-font-smoothing: antialiased;
+  }
+  button, input, select { font-family: inherit; font-size: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  .app { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+
+  /* Top bar */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 18px; height: 50px; border-bottom: 1px solid var(--border); flex-shrink: 0; gap: 12px;
+  }
+  .brand { display: flex; align-items: center; gap: 9px; }
+  .brand h1 { font-size: 15px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+  .chip {
+    display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px;
+    background: var(--surface-hover); color: var(--text-2); font-size: 11.5px; font-weight: 500;
+  }
+  .top-actions { display: flex; align-items: center; gap: 6px; }
+  .conn { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text-2); margin-right: 8px; cursor: pointer; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-3); display: inline-block; }
+  .dot.ok { background: var(--green); }
+  .dot.err { background: var(--red-text); }
+
+  /* Buttons & inputs */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    border-radius: 9999px; padding: 5px 12px; font-size: 12.5px; font-weight: 500;
+    border: 1px solid transparent; background: transparent; transition: background .12s, border-color .12s;
+    white-space: nowrap; min-height: 30px;
+  }
+  .btn-primary { background: var(--text); color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: #2e2e2e; }
+  .btn-secondary { background: #fff; border-color: var(--border-strong); color: var(--text); }
+  .btn-secondary:hover:not(:disabled) { background: var(--surface); }
+  .btn-ghost { color: var(--text-2); }
+  .btn-ghost:hover:not(:disabled) { background: var(--surface-hover); color: var(--text); }
+  .btn-sm { padding: 2px 9px; font-size: 12px; min-height: 26px; }
+
+  select, input[type="text"], input[type="number"], input[type="search"] {
+    border: 1px solid var(--border-strong); border-radius: 9999px; padding: 4px 11px;
+    background: #fff; outline: none; font-size: 12.5px; min-height: 30px;
+  }
+  select:focus, input:focus { border-color: #8e8e8e; }
+
+  /* Workspace: left column vs full-height right drawer */
+  .workspace { flex: 1; display: flex; min-height: 0; }
+  .left-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+  .controls { padding: 10px 14px 8px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .metric-bar {
+    display: flex; background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); margin-bottom: 8px; overflow: hidden;
+  }
+  .mb-item { flex: 1; padding: 7px 12px; border-left: 1px solid var(--border); min-width: 0; }
+  .mb-item:first-child { border-left: none; }
+  .mb-label { font-size: 11.5px; color: var(--text-2); white-space: nowrap; }
+  .mb-val { font-size: 17px; font-weight: 600; letter-spacing: -0.02em; margin-top: 1px; white-space: nowrap; display: flex; align-items: baseline; gap: 6px; }
+  .mb-frac { font-size: 11px; font-weight: 400; color: var(--text-3); letter-spacing: 0; }
+
+  .ctrl-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .ctrl-row + .ctrl-row { margin-top: 7px; }
+  .tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 3px; align-items: center; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    border: none; background: transparent; color: var(--text-2); padding: 4px 10px;
+    border-radius: 9999px; font-size: 12px; font-weight: 500; white-space: nowrap;
+    display: inline-flex; gap: 4px; align-items: center;
+  }
+  .tab:hover { background: var(--surface-hover); }
+  .tab.active { background: var(--text); color: #fff; }
+  .tab .cnt { font-size: 11px; opacity: .75; }
+
+  .seg { display: inline-flex; background: var(--surface-hover); border-radius: 9999px; padding: 2px; gap: 2px; flex-shrink: 0; }
+  .seg button { border: none; background: transparent; padding: 4px 10px; border-radius: 9999px; font-size: 11.5px; color: var(--text-2); font-weight: 500; }
+  .seg button.active { background: #fff; color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+
+  .filter-group { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; min-width: 0; }
+  .search-input { width: 200px; }
+
+  .job-banner {
+    display: none; margin-top: 7px; padding: 5px 10px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 8px; align-items: center; gap: 10px; font-size: 12px;
+  }
+  .job-banner.visible { display: flex; }
+  .progress-track { flex: 1; height: 5px; background: #e8e8e8; border-radius: 999px; overflow: hidden; }
+  .progress-bar { height: 100%; background: var(--green); transition: width .25s; }
+
+  /* List table */
+  .table-scroll { flex: 1; overflow: auto; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  thead th {
+    position: sticky; top: 0; background: #fff; z-index: 2; text-align: left;
+    font-size: 11.5px; font-weight: 500; color: var(--text-2); padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  tbody td { padding: 6px 10px; border-bottom: 1px solid #f3f3f3; vertical-align: middle; overflow: hidden; height: 46px; }
+  tbody tr { cursor: pointer; transition: background .1s; }
+  tbody tr:hover { background: var(--surface); }
+  tbody tr.selected { background: var(--selected); box-shadow: inset 3px 0 0 #0d0d0d; }
+  .t-title { font-size: 12.5px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.35; }
+  .t-id { font-size: 11px; color: var(--text-3); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.35; }
+  .l2 { font-size: 12px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.35; }
+  .l1 { font-size: 11px; color: var(--text-3); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
+  .miss-text { color: var(--amber-text); }
+  .err-text { color: var(--red-text); }
+
+  .tag { display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 500; white-space: nowrap; }
+  .tag-k1 { background: #10a37f; color: #fff; }
+  .tag-k5 { background: var(--green-bg); color: var(--green-text); }
+  .tag-k10 { background: var(--amber-bg); color: var(--amber-text); }
+  .tag-kx { background: var(--red-bg); color: var(--red-text); }
+  .tag-blue { background: var(--blue-bg); color: var(--blue-text); }
+  .tag-green { background: var(--green-bg); color: var(--green-text); }
+  .tag-gray { background: var(--surface-hover); color: var(--text-2); }
+
+  .pager {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 5px 12px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-2); flex-shrink: 0;
+  }
+  .pager select { min-height: 26px; padding: 2px 8px; font-size: 12px; }
+
+  /* Resize handle & full-height detail drawer */
+  .resize-handle {
+    width: 6px; flex-shrink: 0; cursor: col-resize; background: var(--border);
+    border-left: 1px solid transparent; transition: background .15s;
+  }
+  .resize-handle:hover, .resize-handle.dragging { background: #b4b4b4; }
+  .detail-pane { width: 480px; flex-shrink: 0; background: var(--bg); display: flex; flex-direction: column; min-height: 0; }
+  .detail-head { flex-shrink: 0; padding: 10px 14px 10px; border-bottom: 1px solid var(--border); background: #fff; }
+  .detail-body { flex: 1; overflow-y: auto; padding: 10px 14px; min-height: 0; }
+  .detail-foot { flex-shrink: 0; border-top: 1px solid var(--border-strong); padding: 10px 14px 12px; background: #fff; position: relative; }
+  .detail-empty { margin: auto; text-align: center; color: var(--text-3); padding: 60px 20px; line-height: 1.8; }
+
+  .detail-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .detail-nav-left { display: flex; align-items: center; gap: 5px; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; color: var(--text-3); cursor: copy; }
+  .ticket-title { font-size: 14px; font-weight: 600; line-height: 1.45; margin: 4px 0 5px; word-break: break-word; }
+  .ticket-desc {
+    color: var(--text); line-height: 1.55; font-size: 12.5px; white-space: pre-wrap; word-break: break-word;
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+    cursor: pointer;
+  }
+  .ticket-desc.expanded { display: block; max-height: 220px; overflow-y: auto; background: var(--surface); border-radius: 8px; padding: 7px 9px; margin-top: 4px; }
+  .desc-toggle { font-size: 11px; color: var(--blue-text); margin-left: 6px; cursor: pointer; user-select: none; }
+
+  .section-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 9px 11px; margin-bottom: 9px; }
+  .section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; gap: 8px; }
+  .section-title { font-size: 12px; font-weight: 600; color: var(--text); white-space: nowrap; }
+  .ai-pair { font-size: 12.5px; font-weight: 500; line-height: 1.4; }
+  .ai-pair .sep { color: var(--text-3); margin: 0 5px; font-weight: 400; }
+  .ai-pair-sub { font-size: 11px; color: var(--text-3); font-weight: 400; }
+
+  .cand-list { display: flex; flex-direction: column; gap: 1px; margin: 2px -4px 0; }
+  .cand-row {
+    display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 6px;
+    cursor: pointer; min-height: 30px; transition: background .1s;
+  }
+  .cand-row:hover { background: var(--surface-hover); }
+  .cand-row.current-human { background: var(--green-bg); }
+  .cand-row.top1 .rank { color: var(--text); font-weight: 600; }
+  .rank { width: 26px; font-size: 11px; font-weight: 500; color: var(--text-3); flex-shrink: 0; font-variant-numeric: tabular-nums; }
+  .cand-name { font-size: 12.5px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
+  .cand-l1 { font-size: 11px; color: var(--text-3); white-space: nowrap; max-width: 105px; overflow: hidden; text-overflow: ellipsis; }
+  .adopt-hint { font-size: 11px; color: var(--text-3); opacity: 0; transition: opacity .1s; white-space: nowrap; }
+  .cand-row:hover .adopt-hint { opacity: 1; }
+
+  .kv-table { width: 100%; margin-top: 6px; font-size: 12px; border-collapse: collapse; }
+  .kv-table td { padding: 3px 0; vertical-align: top; }
+  .kv-table td:first-child { color: var(--text-3); width: 104px; white-space: nowrap; padding-right: 8px; }
+  details summary { cursor: pointer; color: var(--text-2); font-size: 11.5px; user-select: none; }
+  .hint { font-size: 11px; color: var(--text-3); line-height: 1.5; }
+  .muted { color: var(--text-3); }
+
+  /* Searchable combobox (SearchSelect) */
+  .ss { position: relative; width: 100%; }
+  .ss-input {
+    width: 100%; border: 1px solid var(--border-strong); border-radius: 8px;
+    padding: 5px 28px 5px 10px; min-height: 32px; font-size: 13px; background: #fff;
+  }
+  .ss.filter-ss .ss-input { border-radius: 9999px; min-height: 30px; font-size: 12.5px; padding: 4px 26px 4px 11px; }
+  .ss.open .ss-input { border-color: #6e6e6e; box-shadow: 0 0 0 3px rgba(0,0,0,.05); }
+  .ss-arrow { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--text-3); font-size: 11px; cursor: pointer; pointer-events: auto; }
+  .ss-pop {
+    position: absolute; left: 0; right: 0; background: #fff; border: 1px solid #d4d4d4;
+    border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.13); z-index: 80;
+    display: none; overflow: hidden;
+  }
+  .ss-pop.open { display: block; }
+  .ss.open-up .ss-pop { bottom: calc(100% + 6px); }
+  .ss:not(.open-up) .ss-pop { top: calc(100% + 5px); }
+  .ss-list { max-height: 270px; overflow-y: auto; padding: 4px; }
+  .ss-item { padding: 6px 9px; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; gap: 10px; cursor: pointer; font-size: 12.5px; }
+  .ss-item-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ss-item-sub { font-size: 11px; color: var(--text-3); white-space: nowrap; flex-shrink: 0; }
+  .ss-item.active { background: var(--surface-hover); }
+  .ss-item.selected .ss-item-label { font-weight: 600; color: var(--green-text); }
+  .ss-more { padding: 5px 9px; font-size: 11px; color: var(--text-3); border-top: 1px solid var(--border); }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,.32); display: none;
+    align-items: center; justify-content: center; z-index: 100; padding: 20px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal { background: #fff; border-radius: 16px; width: 480px; max-width: 100%; max-height: 90vh; overflow-y: auto; padding: 20px 22px; box-shadow: 0 16px 48px rgba(0,0,0,.14); }
+  .modal h3 { margin: 0 0 12px; font-size: 15.5px; font-weight: 600; }
+  .form-grid { display: flex; flex-direction: column; gap: 9px; }
+  .form-grid label { font-size: 12px; color: var(--text-2); display: flex; flex-direction: column; gap: 4px; }
+  .form-grid select, .form-grid input[type="text"], .form-grid input[type="number"] { border-radius: 8px; width: 100%; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+  .toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: #0d0d0d; color: #fff; padding: 7px 15px; border-radius: 999px; font-size: 12.5px;
+    opacity: 0; pointer-events: none; transition: opacity .18s; z-index: 200; max-width: 80vw;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <h1>工单标注工作台</h1>
+      <span class="chip" id="dataset-chip">test 集</span>
+    </div>
+    <div class="top-actions">
+      <span class="conn" id="conn-badge" title="点击重新检测模型服务">
+        <span class="dot" id="conn-dot"></span><span id="conn-text">检测模型中…</span>
+      </span>
+      <button class="btn btn-ghost" id="btn-import">导入预测</button>
+      <button class="btn btn-secondary" id="btn-export">导出 Excel</button>
+      <button class="btn btn-secondary" id="btn-settings">模型设置</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <div class="left-col">
+      <section class="controls">
+        <div class="metric-bar" id="metric-bar"></div>
+        <div class="ctrl-row">
+          <div class="tabs" id="filter-tabs"></div>
+          <div style="display:flex;align-items:center;gap:7px;flex-shrink:0">
+            <span class="hint">基准</span>
+            <div class="seg" id="base-seg">
+              <button data-base="human_first" class="active">人工优先</button>
+              <button data-base="ai_only">仅比原AI标</button>
+              <button data-base="human_only">仅比人工标</button>
+            </div>
+          </div>
+        </div>
+        <div class="ctrl-row">
+          <div class="filter-group">
+            <select id="flt-level1" style="max-width:170px"><option value="">一级（原AI）：全部</option></select>
+            <div id="flt-level2-ss" style="width:205px"></div>
+            <input type="search" class="search-input" id="flt-q" placeholder="搜索工单号 / 标题 / 描述…">
+            <button class="btn btn-ghost btn-sm" id="btn-reset-flt">重置</button>
+          </div>
+          <div class="filter-group">
+            <span id="job-done-pill" class="tag tag-gray" style="display:none;cursor:pointer;padding:4px 10px" title="点击关闭此提示"></span>
+            <button class="btn btn-primary" id="btn-execute-predict" disabled title="勾选左侧工单后点击，直接对这些工单执行模型推理">执行推理</button>
+            <button class="btn btn-ghost btn-sm" id="btn-clear-checked" style="display:none" title="取消所有勾选">清空勾选</button>
+            <label class="hint" style="display:flex;align-items:center;gap:4px">并发
+              <select id="inline-conc" style="min-height:26px;padding:2px 6px;font-size:12px">
+                <option value="1">1</option><option value="2">2</option>
+                <option value="4" selected>4</option><option value="8">8</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        <div class="job-banner" id="job-banner">
+          <span id="job-text" style="font-weight:500;white-space:nowrap"></span>
+          <div class="progress-track"><div class="progress-bar" id="job-bar" style="width:0%"></div></div>
+          <span class="hint" id="job-sub" style="white-space:nowrap"></span>
+          <button class="btn btn-secondary btn-sm" id="btn-job-toggle">暂停</button>
+          <button class="btn btn-ghost btn-sm" id="btn-job-cancel">取消</button>
+        </div>
+      </section>
+
+      <div class="list-pane" style="flex:1;display:flex;flex-direction:column;min-height:0">
+        <div class="table-scroll">
+          <table>
+            <colgroup>
+              <col style="width:34px">
+              <col style="width:31%">
+              <col style="width:21%">
+              <col style="width:21%">
+              <col style="width:88px">
+              <col style="width:17%">
+            </colgroup>
+            <thead>
+              <tr>
+                <th><input type="checkbox" id="check-all" title="勾选本页（用于批量推理）"></th>
+                <th>工单标题 / 编号</th>
+                <th>原 AI 标注（银标）</th>
+                <th>模型 Top-1</th>
+                <th title="对照标签（随对比基准变化）在模型候选中的最好命中档位">命中档位</th>
+                <th>人工标注</th>
+              </tr>
+            </thead>
+            <tbody id="ticket-tbody"></tbody>
+          </table>
+        </div>
+        <div class="pager">
+          <div id="pager-info">共 0 条</div>
+          <div style="display:flex;align-items:center;gap:6px">
+            <select id="page-size">
+              <option value="50">50 条/页</option>
+              <option value="100">100 条/页</option>
+            </select>
+            <button class="btn btn-ghost btn-sm" id="page-prev">上一页</button>
+            <span id="page-indicator">1 / 1</span>
+            <button class="btn btn-ghost btn-sm" id="page-next">下一页</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="resize-handle" id="resize-handle" title="拖拽调整标注面板宽度"></div>
+    <aside class="detail-pane" id="detail-pane">
+      <div class="detail-head" id="detail-head"></div>
+      <div class="detail-body" id="detail-body"></div>
+      <div class="detail-foot" id="detail-foot"></div>
+    </aside>
+  </div>
+</div>
+
+<!-- Model settings modal -->
+<div class="modal-backdrop" id="modal-settings">
+  <div class="modal">
+    <h3>模型设置（engine-llm / Splash）</h3>
+    <div class="form-grid">
+      <label>Base URL<input type="text" id="cfg-base-url" placeholder="http://127.0.0.1:8000/v1"></label>
+      <label>模型名称<input type="text" id="cfg-model"></label>
+      <label>请求超时（秒）<input type="number" id="cfg-timeout" min="5" max="1200"></label>
+      <label>最大重试次数（0~5）<input type="number" id="cfg-retries" min="0" max="5"></label>
+      <label>默认并发数（1~16）<input type="number" id="cfg-conc" min="1" max="16"></label>
+    </div>
+    <p class="hint" id="cfg-status-msg" style="margin-top:10px"></p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" data-close="modal-settings">关闭</button>
+      <button class="btn btn-secondary" id="btn-cfg-test">保存并测试连接</button>
+      <button class="btn btn-primary" id="btn-cfg-save">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Import modal -->
+<div class="modal-backdrop" id="modal-import">
+  <div class="modal">
+    <h3>导入已有推理结果</h3>
+    <p class="hint">支持 engine-llm 输出的 predictions.jsonl（按 id 匹配当前 test 集的 1,961 条工单，不触发模型推理）。</p>
+    <div class="form-grid" style="margin-top:10px">
+      <label>选择本地 predictions.jsonl 文件<input type="file" id="import-file" accept=".jsonl,.txt" style="border:none;padding:6px 0"></label>
+      <label>或填写服务端文件路径<input type="text" id="import-path" placeholder="/绝对路径/predictions.jsonl"></label>
+    </div>
+    <div class="modal-actions" style="justify-content:space-between;flex-wrap:wrap">
+      <button class="btn btn-secondary" id="btn-import-default">导入本地 test 正式预测（1,961 条）</button>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-ghost" data-close="modal-import">取消</button>
+        <button class="btn btn-primary" id="btn-import-run">导入</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const FILTER_TABS = [
+  ['all', '全部'],
+  ['top1_mismatch', 'Top1 不一致'],
+  ['top5_mismatch', 'Top5 不一致'],
+  ['top10_mismatch', 'Top10 不一致'],
+  ['unpredicted', '未推理'],
+  ['human_labeled', '已人工标'],
+  ['human_changed', '改过原标'],
+  ['failed', '失败'],
+];
+
+const state = {
+  tree: {}, levelMap: {}, level1List: [],
+  base: 'human_first', filter: 'all',
+  level1: '', level2: '', q: '',
+  page: 1, pageSize: 50, total: 0, items: [],
+  checked: new Set(),
+  selectedId: null, detail: null, neighbors: null, detailDirty: false,
+  humanDraft: '',
+  activeIds: new Set(),
+  job: null,
+  dismissedJobFinishedAt: null,
+  detailWidth: Number(localStorage.getItem('aw_detail_width')) || 480,
+};
+
+let humanSelect = null;
+let fltL2Select = null;
+
+function esc(v) {
+  return String(v ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+let toastTimer = null;
+function toast(msg, ms = 2500) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), ms);
+}
+
+async function api(path, options = {}) {
+  const opts = { headers: {}, ...options };
+  if (opts.body && typeof opts.body !== 'string') {
+    opts.headers['Content-Type'] = 'application/json';
+    opts.body = JSON.stringify(opts.body);
+  }
+  const resp = await fetch(path, opts);
+  const ct = resp.headers.get('content-type') || '';
+  const data = ct.includes('json') ? await resp.json() : await resp.text();
+  if (!resp.ok) throw new Error((data && data.error) || `HTTP ${resp.status}`);
+  return data;
+}
+
+/* ---------- SearchSelect: searchable combobox ---------- */
+class SearchSelect {
+  constructor(root, opts) {
+    this.root = root;
+    this.opts = opts; // { getOptions, value, placeholder, onChange, openUpward, filterMode }
+    this.value = opts.value || '';
+    this.openState = false;
+    this.activeIndex = 0;
+    this.filtered = [];
+    root._ss = this;
+    root.classList.add('ss');
+    if (opts.openUpward) root.classList.add('open-up');
+    if (opts.filterMode) root.classList.add('filter-ss');
+    root.innerHTML = `
+      <input type="text" class="ss-input" autocomplete="off" spellcheck="false" placeholder="${esc(opts.placeholder || '请选择或输入搜索…')}">
+      <span class="ss-arrow">▾</span>
+      <div class="ss-pop"><div class="ss-list"></div></div>`;
+    this.input = root.querySelector('.ss-input');
+    this.pop = root.querySelector('.ss-pop');
+    this.list = root.querySelector('.ss-list');
+    this.arrow = root.querySelector('.ss-arrow');
+    this.refreshInputText();
+
+    this.arrow.addEventListener('mousedown', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      this.openState ? this.close() : this.open();
+    });
+    this.input.addEventListener('mousedown', e => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      this.openState ? this.close() : this.open();
+    });
+    this.input.addEventListener('input', () => {
+      if (!this.openState) this._openDropdown();
+      this.filterList();
+    });
+    this.input.addEventListener('keydown', e => this.onKey(e));
+    this.list.addEventListener('mousedown', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      const item = e.target.closest('.ss-item');
+      if (item) this.selectIndex(Number(item.dataset.idx));
+    });
+  }
+
+  optionLabel(val) {
+    if (!val) return '';
+    const opt = this.opts.getOptions().find(o => o.value === val);
+    return opt ? opt.label : (val || '');
+  }
+
+  refreshInputText() {
+    this.input.value = this.optionLabel(this.value);
+    this.input.placeholder = this.opts.placeholder || '请选择或输入搜索…';
+  }
+
+  open() {
+    this._openDropdown();
+    const curIdx = this.filtered.findIndex(o => o.value === this.value);
+    this.activeIndex = curIdx >= 0 ? Math.min(curIdx, 119) : 0;
+    this.renderList();
+    this.scrollActiveIntoView();
+    this.input.focus();
+  }
+
+  _openDropdown() {
+    this.openState = true;
+    this.root.classList.add('open');
+    this.pop.classList.add('open');
+    const curLabel = this.optionLabel(this.value);
+    this.input.placeholder = curLabel || this.opts.placeholder || '输入关键字过滤…';
+    this.input.value = '';
+    this.activeIndex = 0;
+    this.filterList();
+  }
+
+  filterList() {
+    const kw = this.input.value.trim().toLowerCase();
+    const all = this.opts.getOptions();
+    this.filtered = kw
+      ? all.filter(o => o.label.toLowerCase().includes(kw) || (o.sub || '').toLowerCase().includes(kw))
+      : all;
+    this.activeIndex = Math.min(this.activeIndex, Math.max(0, Math.min(this.filtered.length, 120) - 1));
+    if (kw) this.activeIndex = 0;
+    this.renderList();
+  }
+
+  renderList() {
+    const shown = this.filtered.slice(0, 120);
+    this.list.innerHTML = shown.map((o, i) =>
+      `<div class="ss-item ${i === this.activeIndex ? 'active' : ''} ${o.value === this.value ? 'selected' : ''}" data-idx="${i}">
+        <span class="ss-item-label">${esc(o.label)}</span>
+        ${o.sub ? `<span class="ss-item-sub">${esc(o.sub)}</span>` : ''}
+      </div>`
+    ).join('') || '<div style="padding:12px;color:#8e8e8e;font-size:12px">无匹配分类，换个关键字试试</div>';
+    if (this.filtered.length > shown.length) {
+      this.list.innerHTML += `<div class="ss-more">还有 ${this.filtered.length - shown.length} 项，输入关键字继续缩小范围…</div>`;
+    }
+  }
+
+  scrollActiveIntoView() {
+    const el = this.list.querySelector('.ss-item.active');
+    if (el) el.scrollIntoView({ block: 'nearest' });
+  }
+
+  onKey(e) {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!this.openState) { this.open(); return; }
+      const maxIdx = Math.min(this.filtered.length, 120) - 1;
+      if (maxIdx < 0) return;
+      this.activeIndex = e.key === 'ArrowDown'
+        ? Math.min(this.activeIndex + 1, maxIdx)
+        : Math.max(this.activeIndex - 1, 0);
+      this.renderList();
+      this.scrollActiveIntoView();
+    } else if (e.key === 'Enter') {
+      if (this.openState) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.selectIndex(this.activeIndex);
+      } else {
+        e.preventDefault();
+        this.open();
+      }
+    } else if (e.key === 'Escape') {
+      if (this.openState) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.close();
+        this.input.blur();
+      }
+    } else if (e.key === 'Tab') {
+      if (this.openState) this.close();
+    }
+  }
+
+  selectIndex(i) {
+    const opt = this.filtered[i];
+    if (!opt) { this.close(); return; }
+    this.value = opt.value;
+    this.close();
+    this.opts.onChange && this.opts.onChange(opt.value, opt);
+  }
+
+  close() {
+    this.openState = false;
+    this.root.classList.remove('open');
+    this.pop.classList.remove('open');
+    this.refreshInputText();
+  }
+
+  setValue(val) {
+    this.value = val || '';
+    if (!this.openState) this.refreshInputText();
+  }
+
+  getValue() { return this.value; }
+
+  resolveDraft() {
+    if (!this.openState) return this.value || null;
+    const kw = this.input.value.trim().toLowerCase();
+    if (!kw) return this.value || null;
+    const exact = this.filtered.find(o => o.label.toLowerCase() === kw);
+    if (exact) return exact.value;
+    if (this.filtered.length === 1) return this.filtered[0].value;
+    return null;
+  }
+}
+
+document.addEventListener('mousedown', e => {
+  document.querySelectorAll('.ss.open').forEach(el => {
+    if (!el.contains(e.target) && el._ss) el._ss.close();
+  });
+});
+
+/* ---------- Init & Bootstrap ---------- */
+function filterQuery() {
+  return new URLSearchParams({
+    base: state.base, filter: state.filter, level1: state.level1,
+    level2: state.level2, q: state.q,
+  });
+}
+
+async function init() {
+  const boot = await api('/api/bootstrap');
+  state.tree = boot.taxonomy.tree;
+  state.level1List = boot.taxonomy.level1_list;
+  state.levelMap = {};
+  for (const [l1, labels] of Object.entries(state.tree)) {
+    for (const label of labels) state.levelMap[label] = l1;
+  }
+  document.getElementById('dataset-chip').textContent = `test 集 · ${boot.paths.total_tickets} 条`;
+  document.getElementById('detail-pane').style.width = Math.min(Math.max(state.detailWidth, 380), 680) + 'px';
+  populateLevel1Filter();
+  document.getElementById('inline-conc').value = String(boot.engine.concurrency || 4);
+
+  fltL2Select = new SearchSelect(document.getElementById('flt-level2-ss'), {
+    value: '', placeholder: '二级（原AI）：全部', openUpward: false, filterMode: true,
+    getOptions: () => {
+      const labels = state.level1
+        ? (state.tree[state.level1] || [])
+        : Object.values(state.tree).flat();
+      return [{ value: '', label: '全部二级（清除筛选）', sub: '' }].concat(
+        labels.map(l => ({ value: l, label: l, sub: state.levelMap[l] }))
+      );
+    },
+    onChange: val => {
+      state.level2 = val;
+      state.page = 1;
+      refreshListAndMetrics();
+    },
+  });
+
+  document.getElementById('flt-level1').addEventListener('change', e => {
+    state.level1 = e.target.value;
+    state.level2 = '';
+    fltL2Select.setValue('');
+    state.page = 1;
+    refreshListAndMetrics();
+  });
+  let qTimer = null;
+  document.getElementById('flt-q').addEventListener('input', e => {
+    clearTimeout(qTimer);
+    qTimer = setTimeout(() => {
+      state.q = e.target.value.trim();
+      state.page = 1;
+      refreshListAndMetrics();
+    }, 280);
+  });
+  document.getElementById('btn-reset-flt').addEventListener('click', () => {
+    state.level1 = ''; state.level2 = ''; state.q = ''; state.filter = 'all'; state.page = 1;
+    document.getElementById('flt-level1').value = '';
+    document.getElementById('flt-q').value = '';
+    fltL2Select.setValue('');
+    refreshListAndMetrics();
+  });
+  document.querySelectorAll('#base-seg button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.base = btn.dataset.base;
+      document.querySelectorAll('#base-seg button').forEach(b => b.classList.toggle('active', b === btn));
+      state.page = 1;
+      refreshListAndMetrics();
+      if (state.selectedId) openTicket(state.selectedId, { keepForm: false });
+    });
+  });
+
+  document.getElementById('page-size').addEventListener('change', e => {
+    state.pageSize = Number(e.target.value);
+    state.page = 1;
+    refreshListAndMetrics();
+  });
+  document.getElementById('page-prev').addEventListener('click', () => {
+    if (state.page > 1) { state.page -= 1; refreshListAndMetrics(); }
+  });
+  document.getElementById('page-next').addEventListener('click', () => {
+    if (state.page * state.pageSize < state.total) { state.page += 1; refreshListAndMetrics(); }
+  });
+  document.getElementById('check-all').addEventListener('change', e => {
+    state.items.forEach(t => e.target.checked ? state.checked.add(t.id) : state.checked.delete(t.id));
+    renderTable();
+    updateCheckedBtn();
+  });
+  document.getElementById('btn-execute-predict').addEventListener('click', () => {
+    if (!state.checked.size) return;
+    runPredictIds([...state.checked], Number(document.getElementById('inline-conc').value));
+  });
+  document.getElementById('btn-clear-checked').addEventListener('click', () => {
+    state.checked.clear();
+    document.getElementById('check-all').checked = false;
+    renderTable();
+    updateCheckedBtn();
+  });
+  document.getElementById('inline-conc').addEventListener('change', e => {
+    api('/api/engine/config', { method: 'POST', body: { concurrency: Number(e.target.value) } })
+      .catch(err => toast(err.message));
+  });
+  document.getElementById('job-done-pill').addEventListener('click', () => {
+    if (state.job) state.dismissedJobFinishedAt = state.job.finished_at;
+    renderJobBanner();
+  });
+  document.getElementById('btn-job-toggle').addEventListener('click', async () => {
+    try {
+      state.job = state.job && state.job.paused
+        ? await api('/api/jobs/resume', { method: 'POST' })
+        : await api('/api/jobs/pause', { method: 'POST' });
+      renderJobBanner();
+    } catch (err) { toast(err.message); }
+  });
+  document.getElementById('btn-job-cancel').addEventListener('click', async () => {
+    state.job = await api('/api/jobs/cancel', { method: 'POST' });
+    renderJobBanner();
+  });
+  document.getElementById('btn-export').addEventListener('click', () => {
+    window.location.href = '/api/export?base=' + encodeURIComponent(state.base);
+  });
+
+  setupResizeHandle();
+  setupModals();
+  setupKeyboard();
+  await refreshListAndMetrics();
+  checkConnection();
+  setInterval(pollJobs, 1200);
+  if (state.items.length && !state.selectedId) {
+    openTicket(state.items[0].id, { keepForm: false });
+  }
+}
+
+function populateLevel1Filter() {
+  const sel = document.getElementById('flt-level1');
+  sel.innerHTML = '<option value="">一级（原AI）：全部</option>' +
+    state.level1List.map(l => `<option value="${esc(l)}">${esc(l)}</option>`).join('');
+}
+
+function setupResizeHandle() {
+  const handle = document.getElementById('resize-handle');
+  const pane = document.getElementById('detail-pane');
+  handle.addEventListener('mousedown', e => {
+    e.preventDefault();
+    const startX = e.clientX;
+    const startW = pane.getBoundingClientRect().width;
+    handle.classList.add('dragging');
+    document.body.style.userSelect = 'none';
+    document.body.style.cursor = 'col-resize';
+    const onMove = ev => {
+      const w = Math.min(680, Math.max(380, Math.round(startW + (startX - ev.clientX))));
+      state.detailWidth = w;
+      pane.style.width = w + 'px';
+    };
+    const onUp = () => {
+      handle.classList.remove('dragging');
+      document.body.style.userSelect = '';
+      document.body.style.cursor = '';
+      localStorage.setItem('aw_detail_width', String(state.detailWidth));
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+  });
+}
+
+async function checkConnection() {
+  try {
+    const st = await api('/api/engine/status');
+    updateConnUI(st.connected, st.model, st.detail);
+  } catch (err) {
+    updateConnUI(false, '', err.message);
+  }
+}
+
+function updateConnUI(connected, model, detail) {
+  document.getElementById('conn-dot').className = 'dot ' + (connected ? 'ok' : 'err');
+  document.getElementById('conn-text').textContent = connected ? '模型已连接' : '模型未连接';
+  document.getElementById('conn-badge').title = `${model || ''}\n${detail || ''}（点击重新检测）`;
+}
+document.getElementById('conn-badge').addEventListener('click', checkConnection);
+
+/* ---------- List & Metrics ---------- */
+async function refreshListAndMetrics() {
+  const p = filterQuery();
+  p.set('page', state.page);
+  p.set('page_size', state.pageSize);
+  const [m, list] = await Promise.all([
+    api('/api/metrics?' + filterQuery().toString()),
+    api('/api/tickets?' + p.toString()),
+  ]);
+  state.total = list.total;
+  state.items = list.items;
+  renderMetrics(m);
+  renderTabs(m.filter_counts);
+  renderTable();
+  renderPager();
+  updateCheckedBtn();
+}
+
+function fmtRate(v) {
+  return v === null || v === undefined ? '—' : v.toFixed(2) + '%';
+}
+
+function renderMetrics(m) {
+  const c = m.counts, r = m.rates, h = m.hits;
+  const items = [
+    ['Top-1 命中率', fmtRate(r.top1), `${h.top1}/${c.scored}`],
+    ['Top-5 命中率', fmtRate(r.top5), `${h.top5}/${c.scored}`],
+    ['Top-10 命中率', fmtRate(r.top10), `${h.top10}/${c.scored}`],
+    ['一级 Top-1', fmtRate(r.level1_top1), `${h.level1_top1}/${c.scored}`],
+    ['已推理', `${c.predicted_ok}`, `失败${c.predicted_failed}·未推${c.unpredicted}`],
+    ['人工已标注', `${c.human_labeled}`, `改原标${c.human_changed}`],
+  ];
+  document.getElementById('metric-bar').innerHTML = items.map(([label, val, frac]) =>
+    `<div class="mb-item">
+      <div class="mb-label">${label}</div>
+      <div class="mb-val">${val}<span class="mb-frac">${frac}</span></div>
+    </div>`
+  ).join('');
+}
+
+function renderTabs(counts) {
+  const wrap = document.getElementById('filter-tabs');
+  wrap.innerHTML = FILTER_TABS.map(([key, label]) => {
+    const cnt = counts && counts[key] !== undefined ? `<span class="cnt">${counts[key]}</span>` : '';
+    return `<button class="tab ${state.filter === key ? 'active' : ''}" data-filter="${key}">${label}${cnt}</button>`;
+  }).join('');
+  wrap.querySelectorAll('.tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.filter = btn.dataset.filter;
+      state.page = 1;
+      refreshListAndMetrics();
+    });
+  });
+}
+
+function topkPill(t) {
+  const p = t.pred;
+  if (!p) return '<span class="muted" style="font-size:11.5px">未推理</span>';
+  if (p.status !== 'ok') return '<span class="muted">—</span>';
+  if (!t.hit) return '<span class="tag tag-gray" title="已推理，但当前基准下无有效对照标签">未纳入</span>';
+  const targetL2 = t.human ? t.human.level2 : t.ai_level2;
+  const ranked = p.ranked || [];
+  const pos = state.base === 'ai_only'
+    ? ranked.indexOf(t.ai_level2)
+    : ranked.indexOf(targetL2);
+  const tip = pos >= 0 ? `对照标签在候选中排第 ${pos + 1} 名` : '对照标签未进入候选列表';
+  if (t.hit.top1) return `<span class="tag tag-k1" title="${tip}">Top1</span>`;
+  if (t.hit.top5) return `<span class="tag tag-k5" title="${tip}">Top5</span>`;
+  if (t.hit.top10) return `<span class="tag tag-k10" title="${tip}">Top10</span>`;
+  return `<span class="tag tag-kx" title="${tip}">未进Top10</span>`;
+}
+
+function renderTable() {
+  const tbody = document.getElementById('ticket-tbody');
+  tbody.innerHTML = state.items.map(t => {
+    const p = t.pred;
+    let predCell;
+    if (state.activeIds.has(t.id)) {
+      predCell = '<span class="tag tag-blue">推理中…</span>';
+    } else if (!p) {
+      predCell = '<span class="muted" style="font-size:12px">未推理</span>';
+    } else if (p.status === 'error') {
+      predCell = '<span class="err-text" style="font-size:12px" title="' + esc(p.error) + '">推理失败</span>';
+    } else {
+      const mismatch = t.hit && !t.hit.top1;
+      predCell = `<div class="l2 ${mismatch ? 'miss-text' : ''}" title="${esc(p.choice_level2)}">${esc(p.choice_level2)}</div>
+                  <div class="l1">${esc(p.choice_level1 || '')}</div>`;
+    }
+    const human = t.human;
+    const humanCell = human
+      ? `<div class="l2" title="${esc(human.level2)}">${esc(human.level2)} ${t.human_changed ? '<span class="tag tag-blue" title="与原AI标注不同">改</span>' : ''}</div><div class="l1">${esc(human.level1)}</div>`
+      : '<span class="muted">—</span>';
+    return `<tr data-id="${esc(t.id)}" class="${state.selectedId === t.id ? 'selected' : ''}">
+      <td><input type="checkbox" class="row-check" data-id="${esc(t.id)}" ${state.checked.has(t.id) ? 'checked' : ''} title="勾选用于批量推理"></td>
+      <td><div class="t-title" title="${esc(t.title)}">${esc(t.title)}</div><div class="t-id" title="${esc(t.id)}">#${t.seq} · ${esc(t.id)}</div></td>
+      <td><div class="l2" title="${esc(t.ai_level2)}">${esc(t.ai_level2)}</div><div class="l1">${esc(t.ai_level1)}</div></td>
+      <td>${predCell}</td>
+      <td>${topkPill(t)}</td>
+      <td>${humanCell}</td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="6" style="text-align:center;color:#8e8e8e;padding:40px">当前筛选条件下没有工单</td></tr>';
+
+  tbody.querySelectorAll('tr[data-id]').forEach(tr => {
+    tr.addEventListener('click', e => {
+      if (e.target.closest('.row-check')) return;
+      openTicket(tr.dataset.id, { keepForm: false });
+    });
+  });
+  tbody.querySelectorAll('.row-check').forEach(cb => {
+    cb.addEventListener('change', () => {
+      cb.checked ? state.checked.add(cb.dataset.id) : state.checked.delete(cb.dataset.id);
+      document.getElementById('check-all').checked =
+        state.items.length > 0 && state.items.every(t => state.checked.has(t.id));
+      updateCheckedBtn();
+    });
+  });
+  document.getElementById('check-all').checked =
+    state.items.length > 0 && state.items.every(t => state.checked.has(t.id));
+}
+
+function renderTableSelectionOnly() {
+  document.querySelectorAll('#ticket-tbody tr[data-id]').forEach(tr => {
+    tr.classList.toggle('selected', tr.dataset.id === state.selectedId);
+  });
+}
+
+function renderPager() {
+  const pages = Math.max(1, Math.ceil(state.total / state.pageSize));
+  document.getElementById('pager-info').textContent = `共 ${state.total} 条 · 已勾选 ${state.checked.size} 条`;
+  document.getElementById('page-indicator').textContent = `${state.page} / ${pages}`;
+  document.getElementById('page-prev').disabled = state.page <= 1;
+  document.getElementById('page-next').disabled = state.page >= pages;
+}
+
+function updateCheckedBtn() {
+  const btn = document.getElementById('btn-execute-predict');
+  const n = state.checked.size;
+  btn.textContent = n > 0 ? `执行推理 (${n})` : '执行推理';
+  btn.disabled = n === 0;
+  btn.title = n > 0 ? `立即推理勾选的 ${n} 条工单（并发 ${document.getElementById('inline-conc').value}）` : '请先勾选左侧需要推理的工单';
+  document.getElementById('btn-clear-checked').style.display = n > 0 ? '' : 'none';
+}
+
+/* ---------- Detail Drawer: sticky head / scrollable body / sticky foot ---------- */
+async function openTicket(id, { keepForm = false } = {}) {
+  state.selectedId = id;
+  if (!keepForm) state.detailDirty = false;
+  renderTableSelectionOnly();
+  try {
+    const data = await api(`/api/tickets/${encodeURIComponent(id)}?` + filterQuery().toString());
+    if (state.selectedId !== id) return;
+    state.detail = data.ticket;
+    state.neighbors = data.neighbors;
+    renderDetail();
+  } catch (err) {
+    toast(err.message);
+  }
+}
+
+function renderDetail() {
+  const t = state.detail;
+  const headEl = document.getElementById('detail-head');
+  const bodyEl = document.getElementById('detail-body');
+  const footEl = document.getElementById('detail-foot');
+  if (!t) {
+    headEl.innerHTML = '';
+    footEl.innerHTML = '';
+    bodyEl.innerHTML = '<div class="detail-empty">从左侧列表选择一条工单开始标注<br><span class="hint">J 上一条 · K 下一条 · ⌘S 保存并跳下一条</span></div>';
+    return;
+  }
+  const prevScroll = bodyEl.dataset.tid === t.id ? bodyEl.scrollTop : 0;
+  const nb = state.neighbors || {};
+  const posText = nb.index ? `第 ${nb.index} / ${nb.total} 条` : '不在当前筛选中';
+
+  headEl.innerHTML = `
+    <div class="detail-nav">
+      <div class="detail-nav-left">
+        <button class="btn btn-secondary btn-sm" id="nav-prev" ${nb.prev_id ? '' : 'disabled'} title="上一条（J）">‹ 上一条</button>
+        <button class="btn btn-secondary btn-sm" id="nav-next" ${nb.next_id ? '' : 'disabled'} title="下一条（K）">下一条 ›</button>
+      </div>
+      <span class="hint">${posText}</span>
+    </div>
+    <div class="ticket-title">${esc(t.title)}</div>
+    <div class="mono" id="copy-id" title="点击复制完整工单号：${esc(t.id)}">${esc(t.id)}</div>
+    <div class="ticket-desc" id="ticket-desc">${esc(t.description)}</div>
+    <div style="text-align:right;margin-top:2px"><span class="desc-toggle" id="desc-toggle">展开全文</span></div>
+  `;
+  const descEl = document.getElementById('ticket-desc');
+  const toggleDesc = () => {
+    const expanded = descEl.classList.toggle('expanded');
+    document.getElementById('desc-toggle').textContent = expanded ? '收起描述' : '展开全文';
+  };
+  descEl.addEventListener('click', toggleDesc);
+  document.getElementById('desc-toggle').addEventListener('click', toggleDesc);
+
+  const p = t.pred;
+  const predInfo = p && p.status === 'ok'
+    ? `${p.model_call_ms ? (p.model_call_ms / 1000).toFixed(1) + 's' : ''} · 尝试${p.attempts || 1}次`
+    : (p && p.status === 'error' ? '推理失败' : '未推理');
+  const humanL2Now = t.human ? t.human.level2 : null;
+  const targetL2 = t.target ? t.target[1] : t.ai_level2;
+  const cands = p && p.status === 'ok' ? (p.ranked || []) : [];
+  const candHtml = cands.length
+    ? cands.map((label, i) => {
+        const hitCls = label === targetL2 ? 'style="color:var(--green-text)"' : '';
+        const curCls = humanL2Now === label ? 'current-human' : '';
+        return `<div class="cand-row ${i === 0 ? 'top1' : ''} ${curCls}" data-adopt="${esc(label)}" title="点击采纳「${esc(label)}」并跳下一条">
+          <span class="rank">#${i + 1}</span>
+          <span class="cand-name" ${hitCls}>${esc(label)}</span>
+          <span class="cand-l1">${esc(state.levelMap[label] || '')}</span>
+          ${humanL2Now === label ? '<span class="tag tag-green">已选</span>' : (label === targetL2 ? '<span class="tag tag-gray">命中基准</span>' : '<span class="adopt-hint">采纳 →</span>')}
+        </div>`;
+      }).join('')
+    : `<div class="hint" style="padding:6px 0">暂无候选结果${p && p.status === 'error' ? '：' + esc(p.error || '') : '，可点击上方按钮推理'}。</div>`;
+
+  const fieldRows = Object.entries(t.fields || {})
+    .filter(([k]) => k !== '标题' && k !== '工单描述')
+    .map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v || '—')}</td></tr>`).join('');
+
+  bodyEl.dataset.tid = t.id;
+  bodyEl.innerHTML = `
+    <div class="section-card" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+      <div style="min-width:0">
+        <div class="hint" style="margin-bottom:2px">原 AI 标注（银标）</div>
+        <div class="ai-pair">${esc(t.ai_level1)}<span class="sep">›</span>${esc(t.ai_level2)}</div>
+      </div>
+      <button class="btn btn-secondary btn-sm" id="btn-confirm-ai" title="直接以原 AI 标签作为人工标注并跳下一条">原标正确 ›</button>
+    </div>
+
+    <div class="section-card">
+      <div class="section-head">
+        <span class="section-title">模型候选 · Top-${cands.length} <span class="hint" style="font-weight:400">（${predInfo}）</span></span>
+        <button class="btn btn-primary btn-sm" id="btn-predict-one" title="调用 engine-llm 推理当前工单，已有结果将被覆盖">执行推理</button>
+      </div>
+      <div class="cand-list">${candHtml}</div>
+      <div class="hint" style="margin-top:6px">点候选行即采纳为人工标注并跳下一条；候选为相对排序，无概率分数。绿色底为当前人工已选。</div>
+    </div>
+
+    <details class="section-card" style="padding:7px 11px">
+      <summary>更多原始字段（提交人 / 组织 / 系统类型 / 时间等）</summary>
+      <table class="kv-table">${fieldRows}</table>
+    </details>
+  `;
+
+  bodyEl.scrollTop = prevScroll;
+
+  const draftVal = t.human ? t.human.level2 : t.ai_level2;
+  state.humanDraft = draftVal;
+  footEl.innerHTML = `
+    <div class="section-head" style="margin-bottom:6px">
+      <span class="section-title">人工标注（金标） ${t.human ? '<span class="tag tag-green">已标</span>' : '<span class="tag tag-gray">未标 · 已预填原AI标</span>'}</span>
+      ${t.human ? `<button class="btn btn-ghost btn-sm" id="btn-clear-human" style="min-height:22px;padding:1px 8px;font-size:11px">清除</button>` : ''}
+    </div>
+    <div id="human-ss-root"></div>
+    <div class="hint" style="margin:5px 0 8px;display:flex;justify-content:space-between;gap:8px">
+      <span id="human-l1-hint">一级：${esc(state.levelMap[draftVal] || t.ai_level1)}（随二级自动匹配）</span>
+      <span title="快捷键 ⌘S / Ctrl+S">⌘S 保存并下一条</span>
+    </div>
+    <div style="display:flex;gap:7px">
+      <button class="btn btn-primary" id="btn-save-next" style="flex:1">保存并下一条 (⌘S)</button>
+      <button class="btn btn-secondary" id="btn-save-only">仅保存</button>
+    </div>
+  `;
+
+  humanSelect = new SearchSelect(document.getElementById('human-ss-root'), {
+    value: draftVal,
+    placeholder: '选择或输入关键字搜索二级分类…',
+    openUpward: true,
+    getOptions: () => state.level1List.flatMap(l1 =>
+      (state.tree[l1] || []).map(l2 => ({ value: l2, label: l2, sub: l1 }))
+    ),
+    onChange: val => {
+      state.humanDraft = val;
+      state.detailDirty = true;
+      const hint = document.getElementById('human-l1-hint');
+      if (hint) hint.textContent = `一级：${state.levelMap[val] || ''}（随二级自动匹配）`;
+    },
+  });
+  humanSelect.input.addEventListener('input', () => { state.detailDirty = true; });
+
+  document.getElementById('nav-prev').addEventListener('click', goPrev);
+  document.getElementById('nav-next').addEventListener('click', goNext);
+  document.getElementById('copy-id').addEventListener('click', () => {
+    navigator.clipboard && navigator.clipboard.writeText(t.id).then(() => toast('已复制工单号')).catch(() => {});
+  });
+  document.getElementById('btn-confirm-ai').addEventListener('click', () => saveHuman(t.ai_level2, true));
+  document.getElementById('btn-predict-one').addEventListener('click', () => runPredictIds([t.id]));
+  document.getElementById('btn-save-next').addEventListener('click', () => submitHumanForm(true));
+  document.getElementById('btn-save-only').addEventListener('click', () => submitHumanForm(false));
+  const clearBtn = document.getElementById('btn-clear-human');
+  if (clearBtn) clearBtn.addEventListener('click', clearHuman);
+  bodyEl.querySelectorAll('[data-adopt]').forEach(row => {
+    row.addEventListener('click', () => saveHuman(row.dataset.adopt, true));
+  });
+}
+
+function submitHumanForm(advance) {
+  if (!humanSelect) return;
+  const level2 = humanSelect.resolveDraft();
+  if (!level2) {
+    toast('请从下拉列表中点选或回车选中一个二级分类');
+    humanSelect.open();
+    return;
+  }
+  saveHuman(level2, advance);
+}
+
+function goPrev() {
+  if (state.neighbors && state.neighbors.prev_id) openTicket(state.neighbors.prev_id, { keepForm: false });
+}
+function goNext() {
+  if (state.neighbors && state.neighbors.next_id) openTicket(state.neighbors.next_id, { keepForm: false });
+}
+
+async function saveHuman(level2, advance) {
+  if (!state.selectedId || !level2) return;
+  const id = state.selectedId;
+  const nextId = state.neighbors ? state.neighbors.next_id : null;
+  try {
+    await api(`/api/tickets/${encodeURIComponent(id)}/annotate`, {
+      method: 'POST', body: { level2, base: state.base },
+    });
+    toast(`已保存人工标注：${level2}`, 1800);
+    state.detailDirty = false;
+    await refreshListAndMetrics();
+    if (advance && nextId) {
+      await openTicket(nextId, { keepForm: false });
+    } else {
+      await openTicket(id, { keepForm: false });
+      if (advance && !nextId) toast('已保存（已是当前筛选最后一条）');
+    }
+  } catch (err) {
+    toast(err.message, 4000);
+  }
+}
+
+async function clearHuman() {
+  if (!state.selectedId) return;
+  try {
+    await api(`/api/tickets/${encodeURIComponent(state.selectedId)}/annotate`, {
+      method: 'POST', body: { clear: true, base: state.base },
+    });
+    toast('已清除人工标注');
+    state.detailDirty = false;
+    await refreshListAndMetrics();
+    await openTicket(state.selectedId, { keepForm: false });
+  } catch (err) { toast(err.message); }
+}
+
+function setupKeyboard() {
+  document.addEventListener('keydown', e => {
+    const tag = (e.target.tagName || '').toLowerCase();
+    const typing = tag === 'input' || tag === 'select' || tag === 'textarea';
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+      e.preventDefault();
+      if (state.selectedId && humanSelect) submitHumanForm(true);
+      return;
+    }
+    if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (document.querySelector('.modal-backdrop.open')) return;
+    if (document.querySelector('.ss.open')) return;
+    if (e.key === 'j' || e.key === 'J' || e.key === 'ArrowUp') { e.preventDefault(); goPrev(); }
+    if (e.key === 'k' || e.key === 'K' || e.key === 'ArrowDown') { e.preventDefault(); goNext(); }
+  });
+}
+
+/* ---------- Inference Jobs ---------- */
+async function runPredictIds(ids, concurrency) {
+  try {
+    const job = await api('/api/predict', {
+      method: 'POST',
+      body: { ticket_ids: ids, concurrency: concurrency || Number(document.getElementById('inline-conc').value) },
+    });
+    state.job = job;
+    state.dismissedJobFinishedAt = null;
+    renderJobBanner();
+    toast(`已加入推理队列（${ids.length} 条）`);
+  } catch (err) {
+    toast(err.message, 4000);
+  }
+}
+
+async function pollJobs() {
+  try {
+    const prevRunning = !!(state.job && state.job.running);
+    const job = await api('/api/jobs/status');
+    const prevActive = new Set(state.activeIds);
+    state.job = job;
+    state.activeIds = new Set(job.active_ids || []);
+    const justFinished = prevRunning && !job.running;
+    if (job.running || justFinished) {
+      renderJobBanner();
+      await refreshListAndMetrics();
+      if (state.selectedId) {
+        const finishedSelected = justFinished || (prevActive.has(state.selectedId) && !state.activeIds.has(state.selectedId));
+        if (finishedSelected && !state.detailDirty) {
+          await openTicket(state.selectedId, { keepForm: true });
+        }
+      }
+    } else {
+      renderJobBanner();
+    }
+  } catch (err) {
+    // ignore transient poll errors
+  }
+}
+
+function renderJobBanner() {
+  const job = state.job;
+  const banner = document.getElementById('job-banner');
+  const donePill = document.getElementById('job-done-pill');
+  if (!job || job.total === 0) {
+    banner.classList.remove('visible');
+    donePill.style.display = 'none';
+    return;
+  }
+  if (job.running) {
+    donePill.style.display = 'none';
+    banner.classList.add('visible');
+    const pct = job.total ? Math.round(job.processed / job.total * 100) : 0;
+    const statusLabel = job.paused ? '已暂停' : (job.cancelling ? '取消中' : '推理中');
+    document.getElementById('job-text').textContent = `${statusLabel} ${job.processed}/${job.total} (${pct}%)`;
+    document.getElementById('job-bar').style.width = `${pct}%`;
+    document.getElementById('job-sub').textContent = `成功 ${job.completed} · 失败 ${job.failed} · 并发 ${job.concurrency}`;
+    document.getElementById('btn-job-toggle').textContent = job.paused ? '继续' : '暂停';
+  } else {
+    banner.classList.remove('visible');
+    if (job.finished_at && state.dismissedJobFinishedAt !== job.finished_at) {
+      donePill.style.display = 'inline-flex';
+      donePill.textContent = `已完成 ${job.completed}/${job.total}${job.failed ? ` · 失败${job.failed}` : ''} ×`;
+    } else {
+      donePill.style.display = 'none';
+    }
+  }
+}
+
+/* ---------- Modals ---------- */
+function setupModals() {
+  document.querySelectorAll('[data-close]').forEach(btn => {
+    btn.addEventListener('click', () => document.getElementById(btn.dataset.close).classList.remove('open'));
+  });
+  document.querySelectorAll('.modal-backdrop').forEach(bg => {
+    bg.addEventListener('click', e => { if (e.target === bg) bg.classList.remove('open'); });
+  });
+
+  document.getElementById('btn-settings').addEventListener('click', async () => {
+    const cfg = await api('/api/engine/status').catch(() => null) || await api('/api/bootstrap').then(b => b.engine);
+    document.getElementById('cfg-base-url').value = cfg.base_url;
+    document.getElementById('cfg-model').value = cfg.model;
+    document.getElementById('cfg-timeout').value = cfg.timeout;
+    document.getElementById('cfg-retries').value = cfg.max_retries;
+    document.getElementById('cfg-conc').value = cfg.concurrency;
+    document.getElementById('cfg-status-msg').textContent = '';
+    document.getElementById('modal-settings').classList.add('open');
+  });
+
+  const saveCfg = async (check) => {
+    const body = {
+      base_url: document.getElementById('cfg-base-url').value,
+      model: document.getElementById('cfg-model').value,
+      timeout: Number(document.getElementById('cfg-timeout').value) || 300,
+      max_retries: Number(document.getElementById('cfg-retries').value),
+      concurrency: Number(document.getElementById('cfg-conc').value) || 4,
+      check,
+    };
+    try {
+      const res = await api('/api/engine/config', { method: 'POST', body });
+      document.getElementById('inline-conc').value = String(res.engine.concurrency);
+      if (check) {
+        const ok = res.status && res.status.connected;
+        document.getElementById('cfg-status-msg').innerHTML = ok
+          ? '<span style="color:#0b7a5e">● 连接成功，配置已保存</span>'
+          : `<span class="err-text">连接失败（配置已保存）：${esc(res.status ? res.status.detail : '')}</span>`;
+        updateConnUI(ok, res.engine.model, res.status ? res.status.detail : '');
+      } else {
+        document.getElementById('modal-settings').classList.remove('open');
+        toast('模型配置已保存');
+        checkConnection();
+      }
+    } catch (err) {
+      document.getElementById('cfg-status-msg').innerHTML = `<span class="err-text">${esc(err.message)}</span>`;
+    }
+  };
+  document.getElementById('btn-cfg-save').addEventListener('click', () => saveCfg(false));
+  document.getElementById('btn-cfg-test').addEventListener('click', () => saveCfg(true));
+
+  document.getElementById('btn-import').addEventListener('click', () => {
+    document.getElementById('modal-import').classList.add('open');
+  });
+  document.getElementById('btn-import-default').addEventListener('click', async () => {
+    try {
+      const r = await api('/api/import-predictions', { method: 'POST', body: { default: true } });
+      toast(`已导入 ${r.imported} 条推理结果（跳过未知 ID ${r.skipped_unknown} 条）`, 3500);
+      document.getElementById('modal-import').classList.remove('open');
+      await refreshListAndMetrics();
+      if (state.selectedId) openTicket(state.selectedId, { keepForm: false });
+    } catch (err) { toast(err.message, 4000); }
+  });
+  document.getElementById('btn-import-run').addEventListener('click', async () => {
+    try {
+      const file = document.getElementById('import-file').files[0];
+      const pathVal = document.getElementById('import-path').value.trim();
+      let body;
+      if (file) body = { text: await file.text() };
+      else if (pathVal) body = { path: pathVal };
+      else return toast('请选择文件或填写路径');
+      const r = await api('/api/import-predictions', { method: 'POST', body });
+      toast(`已导入 ${r.imported} 条（跳过未知 ID ${r.skipped_unknown}，无效行 ${r.invalid_lines}）`, 3500);
+      document.getElementById('modal-import').classList.remove('open');
+      await refreshListAndMetrics();
+      if (state.selectedId) openTicket(state.selectedId, { keepForm: false });
+    } catch (err) { toast(err.message, 4000); }
+  });
+}
+
+init().catch(err => {
+  toast('初始化失败：' + err.message, 8000);
+  console.error(err);
+});
+</script>
+</body>
+</html>
