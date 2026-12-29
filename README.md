@@ -62,7 +62,7 @@ semantic-classifier timings results/run.jsonl
 
 ## 业务示例
 
-- [du-BSS](sample/du-BSS/README.md) 按 91 个业务编码分类。多轮拼接和可选的 System One 优先分流在示例脚本实现。
+- [du-BSS](sample/du-BSS/README.md) 按 91 个编码分类，每个编码对应一个候选。[System One](sample/du-BSS/engine-systemone/README.md) 支持 d3、JEV，[生成式 LLM](sample/du-BSS/engine-llm/README.md) 支持本地 Splash 的 Qwen4 和 OpenRouter 的 Qwen3.6-27B。两套引擎共享数据和评测口径。
 - [广东移动](sample/gdmcc-ticket-classification/engine-jev/README.md) 以 243 个二级编码演示粗筛和精排。其[独立 LLM 基线](sample/gdmcc-ticket-classification/engine-llm/README.md)保留历史提示词与评测。用通用模块读取该基线的规则见[迁移示例](docs/configuration.md#从旧规则迁移)。
 
 ## 迁移和测试
