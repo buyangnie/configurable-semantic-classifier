@@ -2,7 +2,7 @@
 
 ## 无推理模型
 
-Qwen3.5-9B 和 Qwen3.6-27B 使用相同的 91 个业务编码，关闭推理后分别评估原判据与[局部修订的 D 版](../config/rules-direct.json)。开发组选版、全量 UAT 复测和 Checks 分开报告，详见[选版记录](../../reports/reasoning-and-rules.md)与[五模型对比](../../reports/model-comparison.md)。
+Qwen3.5-9B 和 Qwen3.6-27B 使用相同的 91 个业务编码。全量 UAT、验证组和 Checks 的成绩见[五模型对比](../../reports/model-comparison.md)。
 
 ## 本地 Qwen4 对照方法
 

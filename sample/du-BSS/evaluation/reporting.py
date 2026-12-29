@@ -9,10 +9,10 @@ NAMES = {
     "d3": "d3",
     "jev": "JEV",
     "qwen4-base": "Qwen4 基线",
-    "qwen4": "Qwen4 专用判据",
-    "qwen36": "Qwen3.6-27B（OpenRouter）",
-    "qwen35": "Qwen3.5-9B（无推理）",
-    "qwen36-none": "Qwen3.6-27B（无推理）",
+    "qwen4": "Qwen4",
+    "qwen36": "Qwen3.6-27B（low）",
+    "qwen35": "Qwen3.5-9B（none）",
+    "qwen36-none": "Qwen3.6-27B（none）",
     "qwen35-tuned": "Qwen3.5-9B（无推理 · 新判据）",
     "qwen36-tuned": "Qwen3.6-27B（无推理 · 新判据）",
 }
@@ -104,8 +104,8 @@ def model_details(report, selected):
             "无推理配置向 OpenRouter 发送 `reasoning.effort=none`，输出上限为 8,192 tokens。"
             "首轮允许返回 1 至 10 个候选，重试时只请求首选。"
         )
-    if "qwen36" in selected and any(m in selected for m in ("qwen36-none", "qwen36-tuned")):
-        yield "Qwen3.6-27B（OpenRouter）为原始对照，推理档位为 `low`，输出上限为 2,048 tokens。"
+    if "qwen36" in selected:
+        yield "Qwen3.6-27B（low）使用低推理档位，输出上限为 2,048 tokens。"
     if quantized:
         yield "本地 Qwen4 使用 GGUF 量化版本 `UD-Q4_K_XL`。"
     if remote:
@@ -384,11 +384,11 @@ def write_reports(dest, report):
                     for k, n in (("two_correct", "两"), ("three_correct", "三"))
                     if k in common
                 )
-                note = "Qwen4 只统计专用判据配置。" if "qwen4" in models else ""
+                note = "Qwen4 只统计专用判据配置。" if "qwen4-base" in models else ""
                 if any(m.endswith("-tuned") for m in models):
                     note += "同一型号优先计入无推理的新判据配置，其他配置保留在逐对比较中。"
                 elif "qwen36-none" in models and "qwen36" in models:
-                    note += "本节 Qwen3.6-27B 只计无推理配置。原配置仍列入逐对比较。"
+                    note += "本节 Qwen3.6-27B 只计无推理配置。low 档仍列入逐对比较。"
                 body.append(
                     f"{count}者均正确 {common['all_correct']} 条，均未命中 {common['all_wrong']} 条。"
                     f"{middle}{note}"

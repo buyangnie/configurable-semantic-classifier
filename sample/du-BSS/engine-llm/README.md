@@ -19,26 +19,26 @@ PY
 
 ## 使用 OpenRouter
 
-[五模型对比](../reports/model-comparison.md) · [推理开关与选版](../reports/reasoning-and-rules.md)
+[五模型对比](../reports/model-comparison.md) · [逐项统计](../reports/metrics.md)
 
-| 完整模型标识 | LLMClassifier 的 provider | 推理 | 上限 | 原判据报告 | D 版报告 |
-|---|---|---|---:|---|---|
-| `qwen/qwen3.5-9b` | `openrouter-qwen35` | none | 8,192 | [qwen35](../reports/qwen35-evaluation.md) | [qwen35-tuned](../reports/qwen35-tuned-evaluation.md) |
-| `qwen/qwen3.6-27b` | `openrouter-qwen36-none` | none | 8,192 | [qwen36-none](../reports/qwen36-none-evaluation.md) | [qwen36-tuned](../reports/qwen36-tuned-evaluation.md) |
-| `qwen/qwen3.6-27b` | `openrouter` | low | 2,048 | [qwen36](../reports/qwen36-evaluation.md) | 未测 |
+| 完整模型标识 | LLMClassifier 的 provider | 推理 | 输出上限 | 评测报告 |
+|---|---|---|---:|---|
+| `qwen/qwen3.5-9b` | `openrouter-qwen35` | none | 8,192 | [qwen35](../reports/qwen35-evaluation.md) |
+| `qwen/qwen3.6-27b` | `openrouter-qwen36-none` | none | 8,192 | [qwen36-none](../reports/qwen36-none-evaluation.md) |
+| `qwen/qwen3.6-27b` | `openrouter` | low | 2,048 | [qwen36](../reports/qwen36-evaluation.md) |
 
 调用前设置环境变量 `OPENROUTER_API_KEY`，密钥不会进入提示词或预测记录。不要将密钥放进模型 JSON。请求通过 [OpenRouter Chat Completions](https://openrouter.ai/docs/quickstart) 发往外部推理服务。
 
 ```python
-from dubss_llm import LLMClassifier, TUNED_RULES
+from dubss_llm import LLMClassifier
 
 provider = "openrouter-qwen35"  # 27B 无推理配置用 openrouter-qwen36-none
-engine = LLMClassifier(provider=provider, rules=TUNED_RULES[provider])
+engine = LLMClassifier(provider=provider)
 result = engine.classify("How much mobile data do I have left?")
 print(result["choice"], result["ranking"], result["calls"])
 ```
 
-不传 `rules` 时读取[原判据](config/rules.json)。[D 版](config/rules-direct.json)沿用 91 个编码和模型候选名称，调整了末轮识别、权限和业务边界。每组都使用温度 0、相同的候选约束和重试策略。OpenRouter 要求路由到支持[结构化输出](https://openrouter.ai/docs/guides/features/structured-outputs)等所需参数的端点。
+以上配置默认读取[91 类判据](config/rules.json)。每组都使用温度 0、相同的候选约束和重试策略。OpenRouter 要求路由到支持[结构化输出](https://openrouter.ai/docs/guides/features/structured-outputs)等所需参数的端点。
 
 无推理配置在首轮和重试都发送 `reasoning.effort="none"`，按 [OpenRouter 的推理控制说明](https://openrouter.ai/docs/guides/best-practices/reasoning-tokens)关闭推理。`max_tokens` 是生成上限。启用推理时，内部推理和可见答案可能共享输出预算。`reasoning.exclude=true` 只隐藏推理内容。
 

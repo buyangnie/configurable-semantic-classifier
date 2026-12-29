@@ -392,6 +392,9 @@ def test_comparison_preserves_three_model_defaults_and_adds_two_openrouter_runs(
     assert full["runs"]["qwen36-none"]["request"] != full["runs"]["qwen36"]["request"]
     doc = (tmp_path / "comparison/model-comparison.md").read_text()
     assert "五模型错例" in doc and "本节 Qwen3.6-27B 只计无推理配置" in doc
+    for label in ("Qwen3.5-9B（none）", "Qwen3.6-27B（low）", "Qwen3.6-27B（none）"):
+        assert label in doc
+    assert "专用判据" not in doc and "原判据" not in doc and "新判据" not in doc
     off_doc = (tmp_path / "comparison/qwen36-none-evaluation.md").read_text()
     assert "0.001200 credits" in off_doc and "0.002100 credits" not in off_doc
     assert "`reasoning.effort=none`" in off_doc and "`qwen/qwen3.6-27b`" in off_doc
