@@ -1,5 +1,20 @@
 # du-BSS 91 类意图分类 · 模型对比
 
+## 模型与调用接口
+
+| 配置 | 完整模型标识（实测返回） | 部署方式 | 调用接口 |
+| --- | ---: | ---: | ---: |
+| d3 | `d3:4b` | 本地 | Ollama · System One |
+| JEV | `jev-1.14.0`（请求 `jev-latest`） | 远端 | TypeSafe · System One |
+| Qwen4 专用判据 | `SC117/Qwen4-35B-A3B-abliterated-UD-GGUF:UD-Q4_K_XL` | 本地 | Splash · Chat Completions |
+| Qwen3.6-27B（OpenRouter） | `qwen/qwen3.6-27b` | 远端 | OpenRouter · Chat Completions |
+
+模型标识来自 UAT 和 Checks 的响应。部署方式和接口按项目预设列出，使用 `--models` 指定其他服务时以评测时的连接配置为准。
+
+本地 Qwen4 使用 GGUF 量化版本 `UD-Q4_K_XL`。
+
+远端接口的 HTTP 往返耗时包含网络传输和服务端排队时间，无法单独衡量模型推理速度。
+
 按请求时间戳复核，所列各批次的计时区间均无重叠。
 
 每个数据集在首个待处理样本前独立预热。预热不计入命中率、请求数或时延。

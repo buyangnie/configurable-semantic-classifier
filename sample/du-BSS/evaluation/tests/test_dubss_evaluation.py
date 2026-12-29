@@ -275,10 +275,17 @@ def test_comparison_defaults_to_three_distinct_models(tmp_path, model_server, mo
     for name in ("d3", "jev", "qwen4"):
         if name == "qwen4":
             replies.extend(
-                [{"choices": [{"message": {"content": '{"labels":["Remaining data"]}'}}]}] * 2
+                [
+                    {
+                        "model": providers["splash"]["model"],
+                        "choices": [{"message": {"content": '{"labels":["Remaining data"]}'}}],
+                    }
+                ]
+                * 2
             )
         else:
-            replies.extend([{"answers": answers}] * 2)
+            response_model = "jev-1.14.0" if name == "jev" else "d3:4b"
+            replies.extend([{"model": response_model, "answers": answers}] * 2)
         assert main([*cli, "--model", name, "--models", str(models), "--limit", "1"]) == 0
     assert compare(cli) == 0
     result = json.loads((tmp_path / "comparison/summary.json").read_text())
@@ -307,6 +314,16 @@ def test_comparison_defaults_to_three_distinct_models(tmp_path, model_server, mo
     doc = (tmp_path / "comparison/model-comparison.md").read_text()
     assert "四模型错例" in doc and "三模型错例" not in doc
     assert "Qwen3.6-27B" in doc and "0.002100 credits" in doc
+    intro = doc.split("## UAT")[0]
+    assert "`qwen/qwen3.6-27b`" in intro and "远端 | OpenRouter" in intro
+    assert "本地 | Splash" in intro and "本地 | Ollama" in intro
+    assert providers["splash"]["model"] in intro and "GGUF 量化" in intro
+    assert "`d3:4b`" in intro and "远端 | TypeSafe" in intro
+    assert "`jev-1.14.0`（请求 `jev-latest`）" in intro
+    assert url not in doc
+    single = (tmp_path / "comparison/qwen36-evaluation.md").read_text().split("## UAT")[0]
+    assert "`qwen/qwen3.6-27b`" in single and "远端 | OpenRouter" in single
+    assert "服务端排队" in single and "Splash" not in single
 
 
 def test_qwen36_runs_through_openrouter_with_usage_and_no_key_in_logs(

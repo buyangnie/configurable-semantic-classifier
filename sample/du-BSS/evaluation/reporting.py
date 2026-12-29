@@ -12,6 +12,12 @@ NAMES = {
     "qwen4": "Qwen4 专用判据",
     "qwen36": "Qwen3.6-27B（OpenRouter）",
 }
+DEFAULT_INTERFACES = {
+    "d3": ("本地", "Ollama · System One"),
+    "jev": ("远端", "TypeSafe · System One"),
+    "qwen4": ("本地", "Splash · Chat Completions"),
+    "qwen36": ("远端", "OpenRouter · Chat Completions"),
+}
 SLICES = {
     "single": "单轮",
     "multi": "多轮",
@@ -60,6 +66,39 @@ def metrics_table(scores):
             for m, s in scores.items()
         ],
     )
+
+
+def model_details(report, selected):
+    rows = []
+    remote = False
+    quantized = False
+    for model in selected:
+        requested = report["uat"]["runs"][model]["requested"]
+        returned = sorted(
+            {
+                name
+                for split in report.values()
+                for name in split["models"][model]["resources"]["models"]
+            }
+        )
+        identifier = "、".join(f"`{name}`" for name in returned) or "未返回"
+        if returned != [requested]:
+            identifier += f"（请求 `{requested}`）"
+        profile = "qwen4" if model == "qwen4-base" else model
+        location, interface = DEFAULT_INTERFACES[profile]
+        rows.append([NAMES[model], identifier, location, interface])
+        remote |= location == "远端"
+        quantized |= any(name.endswith("-GGUF:UD-Q4_K_XL") for name in returned)
+    yield "## 模型与调用接口"
+    yield table(["配置", "完整模型标识（实测返回）", "部署方式", "调用接口"], rows)
+    yield (
+        "模型标识来自 UAT 和 Checks 的响应。部署方式和接口按项目预设列出，"
+        "使用 `--models` 指定其他服务时以评测时的连接配置为准。"
+    )
+    if quantized:
+        yield "本地 Qwen4 使用 GGUF 量化版本 `UD-Q4_K_XL`。"
+    if remote:
+        yield "远端接口的 HTTP 往返耗时包含网络传输和服务端排队时间，无法单独衡量模型推理速度。"
 
 
 def sections(scores):
@@ -250,6 +289,8 @@ def write_reports(dest, report):
     for model in [None, *models]:
         title = NAMES[model] + " 评测" if model else "模型对比"
         body = [f"# du-BSS 91 类意图分类 · {title}"]
+        selected = [model] if model else list(models)
+        body.extend(model_details(report, selected))
         if not model:
             if parallel:
                 pairs = "、".join(f"{a} 与 {b}" for a, b in parallel)
@@ -260,7 +301,6 @@ def write_reports(dest, report):
             body.append("每个数据集在首个待处理样本前独立预热。预热不计入命中率、请求数或时延。")
         for split, data in report.items():
             body.append("## " + ("UAT" if split == "uat" else "Checks"))
-            selected = [model] if model else list(models)
             scores = {m: data["models"][m] for m in selected}
             runs = data["runs"]
             body.append(
