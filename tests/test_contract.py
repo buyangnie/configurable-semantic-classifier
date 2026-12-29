@@ -226,3 +226,32 @@ def test_prediction_rejects_inconsistent_distributions():
             Prediction(("A", "B"), probs)
     with pytest.raises(ValueError):
         Prediction(("A",), {"A": 1}, label_count=2)
+
+
+@pytest.mark.parametrize("protocol", ["openai", "ollama"])
+def test_full_ranking_is_explicit_and_enforced_on_both_sides(rules, protocol):
+    settings = llm_models(protocol, response_format="label_enum", require_full_ranking=True)
+    engine = Classifier(rules, models=settings)
+    request = engine.request("Buy")
+    schema = (
+        request["format"]
+        if protocol == "ollama"
+        else request["response_format"]["json_schema"]["schema"]
+    )
+    constraints = schema["properties"]["labels"]
+    assert constraints["minItems"] == constraints["maxItems"] == 2
+    assert constraints["uniqueItems"] is True
+    assert "exactly 2 distinct" in request["messages"][0]["content"]
+    with pytest.raises(DecisionError):
+        engine.rank(reply(["Buy"], protocol))
+    with pytest.raises(DecisionError):
+        engine.rank(reply(["Buy", "Buy"], protocol))
+    assert engine.rank(reply(["Buy", "Cancel"], protocol)).ranking == ("A1", "A2")
+    assert (
+        Classifier(rules, models=llm_models(protocol)).rank(reply(["Buy"], protocol)).choice == "A1"
+    )
+
+
+def test_full_ranking_option_requires_boolean(rules):
+    with pytest.raises(ValueError, match="require_full_ranking"):
+        Classifier(rules, models=llm_models(require_full_ranking=1))

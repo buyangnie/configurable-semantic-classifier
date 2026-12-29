@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>意图分类 Playground · du-BSS</title>
+  <link rel="icon" type="image/svg+xml" href="/mark.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header class="bar">
+    <div class="brand"><img src="/mark.svg" width="30" height="30" alt="">du-BSS</div>
+    <span class="slash">/</span>
+    <h1>分类 Playground</h1>
+    <div class="model"><span data-icon="cube"></span>Qwen3.6-27B<span class="divider"></span>
+      <span class="endpoint" id="endpoint"><i></i>OpenRouter <span>远端</span></span>
+      <button id="disconnect" class="ghost" type="button" hidden>断开</button>
+    </div>
+  </header>
+
+  <main>
+    <form id="input-panel" class="panel">
+      <div class="panel-heading">
+        <h2><span data-icon="message"></span>输入文本</h2>
+        <button type="button" id="examples" class="ghost" disabled>
+          <span data-icon="book"></span>加载用例<span data-icon="down"></span>
+        </button>
+      </div>
+      <label class="sr-only" for="query">用户消息</label>
+      <div class="composer">
+        <textarea id="query" placeholder="输入一条用户消息，例如 How much data do I have left?" rows="2" dir="auto" spellcheck="false"></textarea>
+        <div class="composer-toolbar">
+          <span class="chip example-tag" id="case-tag" hidden></span>
+          <button type="button" id="clear" class="quiet" title="清空输入" aria-label="清空输入" hidden><span data-icon="trash"></span></button>
+          <span class="shortcut" id="shortcut">⌘ ↵</span>
+          <button class="primary" id="run" type="submit" disabled>
+            <span data-icon="play"></span><span id="run-text">运行分类</span>
+          </button>
+        </div>
+      </div>
+      <div class="input-note" id="input-note"></div>
+    </form>
+
+    <section class="panel results" aria-labelledby="results-title">
+      <div class="panel-heading">
+        <h2 id="results-title"><span data-icon="list"></span><span id="result-name">分类结果</span> <span class="chip">Top 5</span></h2>
+        <span id="match" class="chip" hidden></span>
+      </div>
+      <div id="ranks" role="group" aria-label="候选意图"></div>
+      <div class="notice" id="result-status" role="status"></div>
+    </section>
+
+    <section class="panel rule" id="rule-panel" aria-labelledby="rule-title">
+      <div class="panel-heading">
+        <h2 id="rule-title"><span data-icon="file"></span><span id="rule-name">分类规则</span></h2>
+        <div class="actions">
+          <button id="show-rule" class="ghost" disabled><span data-icon="code"></span>JSON</button>
+          <button id="locate" class="ghost" disabled><span data-icon="locate"></span>定位提示词</button>
+        </div>
+      </div>
+      <div id="rule" tabindex="0"></div>
+    </section>
+
+    <section class="panel inspector" id="inspector" aria-labelledby="inspector-title">
+      <div class="panel-heading">
+        <h2 id="inspector-title"><span data-icon="activity"></span><span id="inspector-name">模型调用</span></h2>
+        <select id="attempt" aria-label="选择调用记录" hidden></select>
+        <div class="call-summary" id="call-summary" hidden>
+          <span id="provider"></span>
+          <span id="duration"></span>
+          <button class="ghost" id="metrics"><span data-icon="chart"></span>详情</button>
+        </div>
+      </div>
+      <div id="call-error" role="alert" hidden></div>
+      <div id="panes">
+        <section class="pane" id="request-pane">
+          <div class="pane-heading">
+            <div class="switcher" role="group" aria-label="请求视图">
+              <button data-tab="prompt" aria-pressed="true">提示词</button>
+              <button data-tab="request" aria-pressed="false">请求 JSON</button>
+            </div>
+            <span class="tokens" id="input-tokens" title="本次请求的完整输入 token 数，取自 usage.prompt_tokens"></span>
+            <div class="actions">
+              <button class="icon" data-action="copy" title="复制" aria-label="复制请求面板内容" disabled><span data-icon="copy"></span></button>
+              <button class="icon" data-action="expand" title="展开并搜索" aria-label="展开请求面板" disabled><span data-icon="expand"></span></button>
+            </div>
+          </div>
+          <div class="viewer" id="request-body" tabindex="0"></div>
+        </section>
+        <section class="pane" id="response-pane">
+          <div class="pane-heading">
+            <div class="switcher" role="group" aria-label="返回视图">
+              <button data-tab="output" aria-pressed="true">模型输出</button>
+              <button data-tab="response" aria-pressed="false">响应 JSON</button>
+            </div>
+            <span class="tokens" id="output-tokens" title="本次输出 token 数，含推理用量，取自 usage.completion_tokens"></span>
+            <div class="actions">
+              <button class="icon" data-action="copy" title="复制" aria-label="复制返回面板内容" disabled><span data-icon="copy"></span></button>
+              <button class="icon" data-action="expand" title="展开并搜索" aria-label="展开返回面板" disabled><span data-icon="expand"></span></button>
+            </div>
+          </div>
+          <div class="viewer" id="response-body" tabindex="0"></div>
+        </section>
+      </div>
+    </section>
+  </main>
+  <div id="toast" role="status" hidden></div>
+  <dialog id="authorize" aria-labelledby="authorize-title">
+    <div class="dialog-heading">
+      <h2 id="authorize-title">连接你的 OpenRouter 账户</h2>
+      <button class="icon close" aria-label="关闭授权说明"><span data-icon="x"></span></button>
+    </div>
+    <div class="auth-content">
+      <p>你将在 OpenRouter 官方网站授权，费用由你自己的账户承担。建议将授权额度限制为 1 美元，有效期设为 1 小时。可在授权页调整。</p>
+      <p>跳转时在本标签页暂存输入草稿。授权后不会自动调用模型，点“运行分类”才会从浏览器直接发送输入和判据。输出格式不合格时最多重试一次。</p>
+      <p>访问密钥只在当前页面内存中使用。刷新或断开即清除，已签发的密钥可在 <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener noreferrer">OpenRouter 密钥管理</a> 中撤销。</p>
+      <p id="auth-notice" role="alert" hidden></p>
+      <button id="continue" class="primary">前往 OpenRouter 授权 <span data-icon="right"></span></button>
+    </div>
+  </dialog>
+  <dialog id="library" aria-labelledby="library-title">
+    <div class="dialog-heading"><h2 id="library-title">加载测试用例</h2>
+      <button class="icon close" aria-label="关闭用例库"><span data-icon="x"></span></button>
+    </div>
+    <div class="finder">
+      <div class="search"><span data-icon="search"></span><input type="search" id="case-search" placeholder="搜索消息、用例编号或意图" aria-label="搜索用例" autocomplete="off" autofocus></div>
+      <select id="source" aria-label="筛选用例来源"><option value="">全部来源</option><option value="uat">UAT</option><option value="checks">Checks</option></select>
+    </div>
+    <div id="cases"></div>
+    <div id="case-count"></div>
+  </dialog>
+  <dialog id="detail" aria-labelledby="detail-title">
+    <div class="dialog-heading">
+      <h2 id="detail-title"></h2><span id="detail-tokens" class="tokens"></span>
+      <button class="icon" id="detail-copy" title="复制全部" aria-label="复制全部"><span data-icon="copy"></span></button>
+      <button class="icon close" aria-label="关闭详情"><span data-icon="x"></span></button>
+    </div>
+    <div class="finder" id="text-finder">
+      <div class="search"><span data-icon="search"></span><input id="find" type="search" aria-label="搜索内容" placeholder="在当前内容中查找" autocomplete="off"></div>
+      <span id="count"></span>
+      <button class="icon" id="prev" title="上一个" aria-label="上一个"><span data-icon="up"></span></button>
+      <button class="icon" id="next" title="下一个" aria-label="下一个"><span data-icon="down"></span></button>
+    </div>
+    <div class="viewer" id="full" tabindex="0"></div>
+  </dialog>
+</body>
+</html>

@@ -4,6 +4,12 @@ Bolt 是面向阿联酋移动用户的服务助手。这个示例在同一套 **
 
 本次实测见[四模型对比](reports/model-comparison.md)、[Qwen3.6-27B 实测](reports/qwen36-evaluation.md)、[Qwen4 改进效果](reports/llm-improvement.md)与[决策模型回归分析](reports/systemone-history.md)。
 
+## 单轮分类 Playground
+
+[打开在线 Playground](https://buyangnie.github.io/configurable-semantic-classifier/)。可以免费预览 24 条单轮示例、对应判据和完整请求。运行分类时，访客通过 OpenRouter 官方页面授权，调用使用访客自己的额度。
+
+如需全部 554 条单轮用例，在仓库根目录运行 `python3 sample/du-BSS/playground --ask-key`，然后打开[本地 Playground](http://127.0.0.1:8765)。两版都通过 OpenRouter 远端调用 Qwen3.6-27B。每次成功分类返回 5 个不同候选，点击即可查看对应规则、定位完整提示词，并核对输入输出 token 数及实际请求与响应。详见[启动和使用说明](playground/README.md)。
+
 ## 分类口径
 
 **当前实现中，一个有效业务编码对应一个分类、一个主候选。** [意图表](data/intents.csv) 中有 93 行编码，其中 91 行的“绑定识别提示词”为“是”。`SYS_MULTI_INTENT`、`SYS_ERROR` 不参与模型分类。两套引擎按意图表的顺序使用相同的 91 个编码。修改分类范围前需要先核对业务定义。模型提示词可各自优化。

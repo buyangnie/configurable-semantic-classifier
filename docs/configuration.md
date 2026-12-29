@@ -83,6 +83,7 @@
 | --- | --- |
 | `protocol` | 默认 `openai`，请求 `/v1/chat/completions`。`ollama` 请求 `/api/chat`。 |
 | `rank_limit` | 正整数，默认 10。实际生成排名上限取该值与候选数的较小值。 |
+| `require_full_ranking` | 布尔值，默认 `false`。设为 `true` 时，提示词和响应校验要求返回实际排名上限数量的互异候选。`label_enum` 同时向服务端发送等长和去重约束。 |
 | `temperature` | 0 至 2，默认 0。 |
 | `max_tokens` | 可选的正整数。Ollama 原生请求中映射为 `options.num_predict`。 |
 | `response_format` | 可省略依靠提示词，也可用 `json_object` 或 `label_enum`。后者使用当前候选名称生成 JSON Schema。服务需要支持所选格式。 |

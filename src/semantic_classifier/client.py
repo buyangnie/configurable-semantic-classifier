@@ -39,8 +39,11 @@ def endpoint_path(settings: dict) -> str:
     return prefix + ("" if prefix.endswith(root) else root) + route
 
 
-def decide(settings: dict, payload: dict) -> tuple[dict, float]:
-    """Time one HTTP exchange, excluding request encoding and response parsing."""
+def decide(settings: dict, payload: dict, *, trace: dict | None = None) -> tuple[dict, float]:
+    """Measure HTTP time and optionally retain bodies for a request-local inspector.
+
+    No headers are included. Ordinary inference and evaluation do not retain bodies.
+    """
     url = urlsplit(settings["base_url"])
     headers = {"Content-Type": "application/json"}
     if env := settings.get("api_key_env"):
@@ -58,6 +61,8 @@ def decide(settings: dict, payload: dict) -> tuple[dict, float]:
             f"Request body is {len(body)} bytes, exceeding max_request_bytes={limit} "
             f"for {url.hostname}"
         )
+    if trace is not None:
+        trace.update(request=payload, status=None, response=None)
     transport = http.client.HTTPSConnection if url.scheme == "https" else http.client.HTTPConnection
     conn = transport(url.hostname, url.port, timeout=settings.get("timeout", 90))
     start = perf_counter_ns()
@@ -73,13 +78,23 @@ def decide(settings: dict, payload: dict) -> tuple[dict, float]:
         ) from exc
     finally:
         conn.close()
-    if response.status != 200:
-        raise DecisionError(
-            f"Model returned HTTP {response.status} from {url.hostname} "
-            f"(request_bytes={len(body)})",
-            model_call_ms=elapsed,
-        )
+    if trace is not None:
+        trace["status"] = response.status
     try:
-        return json.loads(raw, object_pairs_hook=unique_keys), elapsed
+        data = json.loads(raw, object_pairs_hook=unique_keys)
     except (ValueError, RecursionError) as exc:
-        raise DecisionError("Model returned invalid JSON", model_call_ms=elapsed) from exc
+        if trace is not None:
+            trace["response"] = raw.decode("utf-8", errors="replace")
+        if response.status == 200:
+            raise DecisionError("Model returned invalid JSON", model_call_ms=elapsed) from exc
+    else:
+        if trace is not None:
+            trace["response"] = data
+        if response.status == 200:
+            if not isinstance(data, dict):
+                raise DecisionError("Expected a JSON response object", model_call_ms=elapsed)
+            return data, elapsed
+    raise DecisionError(
+        f"Model returned HTTP {response.status} from {url.hostname} (request_bytes={len(body)})",
+        model_call_ms=elapsed,
+    )

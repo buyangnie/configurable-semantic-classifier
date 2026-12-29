@@ -23,7 +23,8 @@ def model_server():
             payload = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             requests.append((self.path, payload))
             reply = replies.pop(0)
-            self.send_response(200)
+            status, reply = reply if isinstance(reply, tuple) else (200, reply)
+            self.send_response(status)
             self.end_headers()
             self.wfile.write(json.dumps(reply).encode())
 

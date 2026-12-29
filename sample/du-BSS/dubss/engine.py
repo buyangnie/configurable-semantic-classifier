@@ -61,27 +61,38 @@ class Engine:
     def retry_request(self, request: dict) -> dict:
         return request
 
-    def classify(self, text: str, *, history: Iterable[str] = (), top_k: int | None = None) -> dict:
+    def classify(
+        self,
+        text: str,
+        *,
+        history: Iterable[str] = (),
+        top_k: int | None = None,
+        capture: bool = False,
+    ) -> dict:
+        """Only the interactive playground opts into request/response bodies."""
         validate_top_k(top_k)
         request = self.request(text, history=history)
         calls = []
         for attempt in range(1 + self.max_retries):
             payload = self.retry_request(request) if attempt else request
+            trace = {}
             response = {}
             elapsed = None
             try:
-                response, elapsed = decide(self.main.settings, payload)
+                response, elapsed = decide(
+                    self.main.settings, payload, trace=trace if capture else None
+                )
                 result = self.rank(response, top_k)
             except DecisionError as exc:
                 # Local configuration failures never reached a model.
                 if elapsed is None and exc.model_call_ms is None:
                     raise
                 ms = elapsed if elapsed is not None else exc.model_call_ms
-                calls.append({"ok": False, "ms": ms, "error": str(exc), **usage(response)})
+                calls.append({"ok": False, "ms": ms, "error": str(exc), **usage(response), **trace})
                 if attempt == self.max_retries:
                     raise ClassificationFailure(exc, calls) from exc
             else:
-                calls.append({"ok": True, "ms": elapsed, **usage(response)})
+                calls.append({"ok": True, "ms": elapsed, **usage(response), **trace})
                 result["model_call_ms"] = round(sum(c["ms"] for c in calls), 3)
                 result["calls"] = calls
                 return result

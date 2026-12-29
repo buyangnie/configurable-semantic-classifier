@@ -28,8 +28,8 @@ class LLMClassifier(Engine):
             raise ValueError("Expected a non-negative retry limit")
         self.provider = provider
         self.max_retries = max_retries
-        self.retry_top1 = retry_top1
         self.main = Classifier(rules, models=models, provider=provider)
+        self.retry_top1 = retry_top1 and not self.main.settings.get("require_full_ranking", False)
         if self.main.backend != "llm":
             raise ValueError("Expected an LLM provider")
 

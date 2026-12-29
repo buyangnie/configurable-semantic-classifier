@@ -109,6 +109,9 @@ def load_rules(source: str | Path | Mapping) -> dict:
 def _llm_fields(settings: dict) -> set[str]:
     protocol = settings.setdefault("protocol", "openai")
     fields = {"protocol", "rank_limit", "temperature", "max_tokens", "response_format"}
+    fields.add("require_full_ranking")
+    if not isinstance(settings.get("require_full_ranking", False), bool):
+        raise ValueError("require_full_ranking must be a boolean")
     if protocol == "openai":
         fields.add("reasoning_effort")
         if "reasoning_effort" in settings:
