@@ -334,27 +334,10 @@ mark.selected-name { color: #00694e; background: #d7f1e5; border-radius: 4px; }
   .endpoint span { display: none; }
 }
 
-/* Public demo. Authorization is initiated only by the visitor. */
-#authorize { width: min(460px, 92vw); }
-.auth-content { display: grid; gap: 14px; padding: 0 22px 22px; color: var(--text); line-height: 1.65; }
-.auth-content a { color: var(--green); text-underline-offset: 3px; }
-#auth-notice { color: #a33c20; }
-#continue { width: 100%; margin-top: 3px; height: 40px; }
-#disconnect { padding-inline: 8px; margin: 0; border: 1px solid #e4e4e4; }
-#shortcut[hidden] + #run { margin-left: auto; }
+/* Public examples */
 #ranks .rank-code { text-align: left; }
 #ranks .rank:not([data-code]) .rank-name { font-size: 14px; }
 #ranks .rank:not([data-code]) .rank-code { font-family: inherit; }
-@media (max-width: 565px) {
-  .bar:has(#disconnect:not([hidden])) { height: 68px; }
-  .model:has(#disconnect:not([hidden])) { display: grid; grid-template-columns: auto auto; gap: 3px 6px; }
-  .model:has(#disconnect:not([hidden])) .endpoint { grid-row: 2; }
-  #disconnect { grid-area: 1 / 2 / 3 / 3; }
-}
 @media (max-width: 430px) {
-  .bar:has(#disconnect:not([hidden])) .slash, .bar:has(#disconnect:not([hidden])) h1 { display: none; }
   #ranks .rank:not([data-code]) .rank-name { -webkit-line-clamp: 2; }
-}
-@media (max-width: 350px) {
-  #shortcut[hidden] + #run { font-size: 12px; }
 }

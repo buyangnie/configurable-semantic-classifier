@@ -15,7 +15,6 @@
     <h1>分类 Playground</h1>
     <div class="model"><span data-icon="cube"></span>Qwen3.6-27B<span class="divider"></span>
       <span class="endpoint" id="endpoint"><i></i>OpenRouter <span>远端</span></span>
-      <button id="disconnect" class="ghost" type="button" hidden>断开</button>
     </div>
   </header>
 
@@ -106,19 +105,6 @@
     </section>
   </main>
   <div id="toast" role="status" hidden></div>
-  <dialog id="authorize" aria-labelledby="authorize-title">
-    <div class="dialog-heading">
-      <h2 id="authorize-title">连接你的 OpenRouter 账户</h2>
-      <button class="icon close" aria-label="关闭授权说明"><span data-icon="x"></span></button>
-    </div>
-    <div class="auth-content">
-      <p>你将在 OpenRouter 官方网站授权，费用由你自己的账户承担。建议将授权额度限制为 1 美元，有效期设为 1 小时。可在授权页调整。</p>
-      <p>跳转时在本标签页暂存输入草稿。授权后不会自动调用模型，点“运行分类”才会从浏览器直接发送输入和判据。输出格式不合格时最多重试一次。</p>
-      <p>访问密钥只在当前页面内存中使用。刷新或断开即清除，已签发的密钥可在 <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener noreferrer">OpenRouter 密钥管理</a> 中撤销。</p>
-      <p id="auth-notice" role="alert" hidden></p>
-      <button id="continue" class="primary">前往 OpenRouter 授权 <span data-icon="right"></span></button>
-    </div>
-  </dialog>
   <dialog id="library" aria-labelledby="library-title">
     <div class="dialog-heading"><h2 id="library-title">加载测试用例</h2>
       <button class="icon close" aria-label="关闭用例库"><span data-icon="x"></span></button>

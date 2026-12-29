@@ -52,7 +52,7 @@ function icon(name) {
 }
 $$('[data-icon]').forEach((node) => node.replaceWith(icon(node.dataset.icon)));
 
-const pages = window.duBssPages;
+const publicDemo = document.documentElement.hasAttribute('data-public');
 const query = $('#query');
 const library = $('#library');
 const detail = $('#detail');
@@ -74,9 +74,14 @@ const seconds = (ms) => (ms == null ? '—' : (ms / 1000).toFixed(2) + ' s');
 const tokenize = (n) => (n == null ? '用量未返回' : number(n) + ' tokens');
 const pretty = (value) => JSON.stringify(value, null, 2);
 const call = () => result?.calls[callIndex];
-const preview = () => pages && !!info && !result && !busy;
-const rule = () => result?.rules[selection] || (preview() && example && pages.rule(example.expected));
-const currentRequest = () => call()?.request ?? (preview() && pages.payload(query.value));
+const preview = () => publicDemo && !!info && !result && !busy;
+const rule = () => result?.rules[selection] || (preview() && example && info.rules[example.expected]);
+function currentRequest() {
+  if (call()) return call().request;
+  const request = structuredClone(info.request);
+  request.messages[1].content = query.value;
+  return request;
+}
 const choiceText = (code) => info.intents[code].label;
 
 function empty(target, symbol, title, body) {
@@ -102,16 +107,7 @@ function fields(pairs, cls = '') {
 }
 
 function updateControls() {
-  const needAuth = pages && info && !info.ready;
-  $('#run').disabled = busy || !info || (!needAuth && (!info.ready || !query.value.trim()));
-  if (pages) {
-    $('#disconnect').hidden = !info?.ready;
-    $('#disconnect').disabled = busy;
-    $('#endpoint').classList.toggle('ready', !!info?.ready);
-    $('#endpoint').title = info?.ready ? '使用你的 OpenRouter 额度' : '未连接 OpenRouter';
-    $('#endpoint span').textContent = info?.ready ? '已连接' : '未连接';
-    $('#shortcut').hidden = !!needAuth;
-  }
+  $('#run').disabled = busy || !info?.ready || !query.value.trim();
   $('#examples').disabled = busy || !info;
   query.readOnly = busy;
   $('#clear').hidden = !query.value;
@@ -122,18 +118,18 @@ function updateControls() {
     $('#case-tag').textContent = (sample ? '示例 · ' : '') + example.source.toUpperCase() + ' ' + example.id;
   }
   const note = $('#input-note');
-  note.classList.toggle('error', !!info && !info.ready && !pages);
+  note.classList.toggle('error', !!info && !info.ready);
   note.textContent = !info
-    ? '正在读取配置…'
+    ? statusMessage || '正在读取配置…'
     : !info.ready
-      ? pages
-        ? '预览免费 · 运行时使用你的 OpenRouter 额度'
-        : '需在服务端设置 OPENROUTER_API_KEY'
+      ? '需在服务端设置 OPENROUTER_API_KEY'
       : example
         ? '预期意图：' + choiceText(example.expected) + ' · ' + example.expected
-        : '单轮输入 · 提交后发往 OpenRouter';
+        : publicDemo
+          ? '提交后发往 OpenRouter · 请勿输入敏感信息'
+          : '单轮输入 · 提交后发往 OpenRouter';
   note.title = note.textContent;
-  $('#run-text').textContent = busy ? '分类中…' : needAuth ? '连接 OpenRouter' : '运行分类';
+  $('#run-text').textContent = busy ? '分类中…' : '运行分类';
   const glyph = icon(busy ? 'loading' : 'play');
   glyph.classList.toggle('spinning', busy);
   $('#run [data-icon]').replaceWith(glyph);
@@ -163,7 +159,7 @@ function renderRanks() {
     match = $('#match');
   ranks.replaceChildren();
   match.hidden = true;
-  if (pages) {
+  if (publicDemo) {
     const browsing = preview() && !statusMessage;
     $('#result-name').textContent = browsing ? '快速示例' : '分类结果';
     $('#results-title .chip').hidden = browsing;
@@ -344,12 +340,12 @@ function renderPane(side, locate = false) {
   tokenLabel.textContent = data ? tokenize(side === 'request' ? data.input_tokens : data.output_tokens) : '';
   if (showingPreview) tokenLabel.textContent = '预览';
   if (!data && !showingPreview) {
-    if (pages && side === 'response' && !info?.ready && !busy) {
+    if (side === 'response' && preview()) {
       return empty(
         target,
         'cube',
-        '使用自己的 OpenRouter 账户',
-        '授权后点“运行分类”获取真实的 Top 5 及 token 用量。',
+        '点击“运行分类”查看 Top 5',
+        '无需登录。输入和分类判据将发往 OpenRouter，请勿提交敏感信息。',
       );
     }
     const isRequest = side === 'request';
@@ -410,28 +406,19 @@ function render() {
 
 async function classify(event) {
   event.preventDefault();
-  if (busy || !info) return;
-  if (pages && !info.ready) {
-    $('#authorize').showModal();
-    return;
-  }
-  if (!info.ready || !query.value.trim()) return;
+  if (busy || !info?.ready || !query.value.trim()) return;
   resetOutput();
   busy = true;
   render();
   try {
-    let data;
-    if (pages) {
-      data = await pages.classify(query.value);
-      info.ready = pages.connected();
-    } else {
-      const response = await fetch('/api/classify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: query.value }),
-      });
-      data = await response.json();
-    }
+    const response = await fetch('/api/classify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'omit',
+      redirect: 'error',
+      body: JSON.stringify({ text: query.value }),
+    });
+    const data = await response.json();
     if (data.calls?.length) {
       result = data;
       callIndex = data.calls.length - 1;
@@ -439,8 +426,8 @@ async function classify(event) {
       if (!selection) statusMessage = call()?.error || '未获得 5 个有效候选，请检查调用详情。';
     } else statusMessage = data.error || '服务未返回有效结果。';
   } catch {
-    statusMessage = pages
-      ? 'OpenRouter 调用未完成，请重试。'
+    statusMessage = publicDemo
+      ? '演示服务暂时不可用，请稍后重试。'
       : '无法连接到本地服务，请确认 Playground 正在运行。';
   } finally {
     busy = false;
@@ -454,7 +441,7 @@ query.addEventListener('input', () => {
   if (busy) return;
   query.value = query.value.replace(/[\r\n\u2028\u2029]+/g, ' ');
   example = null;
-  if (pages || result || statusMessage) {
+  if (publicDemo || result || statusMessage) {
     resetOutput();
     render();
   } else updateControls();
@@ -666,7 +653,7 @@ $('#examples').addEventListener('click', () => {
 });
 $('#case-search').addEventListener('input', renderCases);
 $('#source').addEventListener('change', renderCases);
-for (const dialog of [detail, library, $('#authorize')]) {
+for (const dialog of [detail, library]) {
   dialog.querySelector('.close').addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', (e) => {
     if (e.target === dialog) {
@@ -685,25 +672,22 @@ detail.addEventListener('close', () => {
 
 async function init() {
   try {
-    if (document.documentElement.hasAttribute('data-pages') && !pages)
-      throw new Error('公开版脚本未能加载，请刷新页面。');
-    if (pages) {
-      info = await pages.load();
-      example = info.examples.find((x) => x.id === info.caseId) || info.examples[0];
-      if (info.draft != null) {
-        query.value = info.draft;
-        example = null;
-        delete info.draft;
-      } else query.value = example.text;
-      if (info.notice) statusMessage = info.notice;
-      if (info.ready) showToast('OpenRouter 已连接，可运行分类');
-      return;
-    }
-    const resp = await fetch('/api/info');
+    const resp = await fetch(publicDemo ? '/catalog.json' : '/api/info', { cache: 'no-store' });
     if (!resp.ok) throw new Error('config unavailable');
     info = await resp.json();
+    if (publicDemo) {
+      info.ready = true;
+      info.model = info.request.model;
+      example = info.examples[0];
+      query.value = example.text;
+      $('#endpoint span').textContent = '免登录';
+    }
     $('#endpoint').classList.toggle('ready', info.ready);
-    $('#endpoint').title = info.ready ? '已配置 OpenRouter 访问凭据' : '服务端未配置密钥';
+    $('#endpoint').title = publicDemo
+      ? '通过 Cloudflare Workers 调用 OpenRouter'
+      : info.ready
+        ? '已配置 OpenRouter 访问凭据'
+        : '服务端未配置密钥';
     if (info.demo?.result) {
       example = info.examples.find((e) => e.id === info.demo.id);
       query.value = example.text;
@@ -712,33 +696,9 @@ async function init() {
       selection = result.ranking[0];
     }
   } catch (err) {
-    statusMessage = document.documentElement.hasAttribute('data-pages')
-      ? '无法加载公开版，请确认使用 HTTPS 并在独立窗口打开，或刷新重试。'
-      : '无法加载配置，请检查本地服务后刷新。';
+    statusMessage = publicDemo ? '无法加载公开演示，请刷新重试。' : '无法加载配置，请检查本地服务后刷新。';
   } finally {
     render();
   }
-}
-if (pages) {
-  $('#continue').addEventListener('click', async () => {
-    try {
-      $('#continue').disabled = true;
-      await pages.connect(example?.id, example ? null : query.value);
-    } catch (err) {
-      $('#auth-notice').textContent = err.message;
-      $('#auth-notice').hidden = false;
-      $('#continue').disabled = false;
-    }
-  });
-  $('#disconnect').addEventListener('click', () => {
-    pages.disconnect();
-    info.ready = false;
-    applyExample(info.examples[0]);
-    showToast('已断开，当前页面的密钥已清除');
-  });
-  window.addEventListener('pagehide', () => pages.disconnect());
-  window.addEventListener('pageshow', (e) => {
-    if (e.persisted) location.reload();
-  });
 }
 init();
