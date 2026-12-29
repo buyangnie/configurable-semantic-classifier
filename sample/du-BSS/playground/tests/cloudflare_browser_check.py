@@ -96,12 +96,23 @@ def check_public_demo(url):
             for width in (1440, 1024, 390, 320):
                 page.set_viewport_size({"width": width, "height": 800})
                 assert page.evaluate("document.body.scrollWidth <= window.innerWidth")
-            assert requests == [{"text": text}]
+            first = {"text": text, "model": "qwen/qwen3.6-27b"}
+            assert requests == [first]
+            page.locator("#model").select_option("qwen/qwen3.5-9b")
+            expect(page.locator("#query")).to_have_value(text)
+            expect(page.locator(".rank[data-code]")).to_have_count(0)
+            expect(page.locator("#output-tokens")).to_have_text("")
+            page.locator("[data-tab=request]").click()
+            assert (
+                json.loads(page.locator("#request-body pre").text_content())["model"]
+                == "qwen/qwen3.5-9b"
+            )
+            assert requests == [first]
             page.locator("#query").fill("A visitor message")
             page.locator("#query").press("Enter")
             expect(page.locator("#result-status")).to_contain_text("额度已用尽")
             expect(page.locator(".rank[data-code]")).to_have_count(0)
-            assert requests == [{"text": text}, {"text": "A visitor message"}]
+            assert requests == [first, {"text": "A visitor message", "model": "qwen/qwen3.5-9b"}]
             assert page.evaluate("sessionStorage.length + localStorage.length") == 0
             assert not errors
         finally:

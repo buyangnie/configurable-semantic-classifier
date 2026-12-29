@@ -50,6 +50,10 @@ svg { display: block; width: 17px; height: 17px; flex: none; stroke: currentColo
 .slash { color: #c7c7c7; font-size: 19px; font-weight: 300; }
 h1 { font-weight: 550; font-size: 16px; letter-spacing: -.3px; }
 .model { margin-left: auto; gap: 8px; font-size: 14px; font-weight: 530; }
+.model-choice { position: relative; display: inline-flex; align-items: center; }
+#model { appearance: none; padding: 6px 26px 6px 9px; font: inherit; border-radius: 9px; }
+#model:hover:not(:disabled) { background: #f6f6f6; border-color: #bbb; }
+.model-choice [data-icon] { position: absolute; right: 7px; width: 14px; height: 14px; pointer-events: none; }
 .divider { width: 1px; height: 16px; background: var(--line); margin: 0 8px; }
 .endpoint { gap: 7px; color: #515151; font-size: 13px; font-weight: 450; }
 .endpoint span { color: var(--muted); }
@@ -271,6 +275,8 @@ dialog::backdrop { background: rgba(0,0,0,.32); }
   .model { flex-direction: column; gap: 3px; align-items: flex-end; font-size: 12px; }
   .endpoint { font-size: 11px; }
   .model > [data-icon], .divider { display: none; }
+  #model { padding: 3px 21px 3px 6px; }
+  .model-choice [data-icon] { right: 4px; }
   h2 { font-size: 15px; gap: 6px; }
   .ghost { font-size: 12px; gap: 4px; padding-inline: 5px; }
   .panel-heading { gap: 5px; }

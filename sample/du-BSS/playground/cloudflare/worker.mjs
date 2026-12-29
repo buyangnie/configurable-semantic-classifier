@@ -20,7 +20,7 @@ function error(status, message) {
 }
 
 // Limit the body while reading, including requests with no Content-Length.
-async function readText(request) {
+async function readInput(request) {
   const decoder = new TextDecoder('utf-8', { fatal: true });
   let size = 0;
   let raw = '';
@@ -31,13 +31,17 @@ async function readText(request) {
   }
   const data = JSON.parse(raw + decoder.decode());
   const text = data?.text;
-  if (typeof text !== 'string' || Object.keys(data).length !== 1 || !text.trim()) return null;
+  if (typeof text !== 'string' || !text.trim()) return null;
+  if (Object.keys(data).some((k) => k !== 'text' && k !== 'model')) return null;
+  const model = Object.hasOwn(data, 'model') ? data.model : catalog.request.model;
+  if (!catalog.models.includes(model)) return null;
   if (/[\r\n\v\f\u001c-\u001e\u0085\u2028\u2029]/u.test(text)) return null;
-  return text;
+  return { text, model };
 }
 
-function modelRequest(text, retry) {
+function modelRequest({ text, model }, retry) {
   const request = structuredClone(catalog.request);
+  request.model = model;
   request.messages[1].content = text;
   if (retry) request.messages[0].content += catalog.retrySuffix;
   return request;
@@ -112,11 +116,11 @@ async function attempt(request, key) {
   return call;
 }
 
-async function classify(text, key) {
+async function classify(input, key) {
   const calls = [];
   let ranking = [];
   for (let i = 0; i < 2; i++) {
-    const call = await attempt(modelRequest(text, i > 0), key);
+    const call = await attempt(modelRequest(input, i > 0), key);
     calls.push(call);
     if (call.error) break;
     const codes = rankingFrom(call.response);
@@ -155,16 +159,16 @@ export default {
     if (!request.body || Number(request.headers.get('Content-Length')) > maxBody) {
       return error(413, '请输入一条简短的消息。');
     }
-    let text;
+    let input;
     try {
-      text = await readText(request);
+      input = await readInput(request);
     } catch {
       return error(400, '请输入有效的 JSON。');
     }
-    if (text == null) return error(400, '仅支持单条 text 输入。');
-    if (/sk-or-v1-[\w-]{16,}/i.test(text)) return error(400, '请勿提交访问密钥。');
+    if (!input) return error(400, '请提交单条文本并选择支持的分类模型。');
+    if (/sk-or-v1-[\w-]{16,}/i.test(input.text)) return error(400, '请勿提交访问密钥。');
     const key = env.OPENROUTER_API_KEY?.trim();
     if (!key) return error(503, '演示服务尚未就绪。');
-    return classify(text, key);
+    return classify(input, key);
   },
 };

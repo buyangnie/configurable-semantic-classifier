@@ -24,6 +24,7 @@ def test_static_build_matches_model_request_and_never_copies_server_secrets(tmp_
     }
     assert all("publisher-key-not-for-visitors" not in p.read_text() for p in folder.iterdir())
     catalog = json.loads((folder / "catalog.json").read_text())
+    assert catalog["models"] == ["qwen/qwen3.6-27b", "qwen/qwen3.5-9b"]
     assert len(catalog["rules"]) == 91
     assert len(catalog["examples"]) == 24
     assert "demo" not in catalog and "ready" not in catalog

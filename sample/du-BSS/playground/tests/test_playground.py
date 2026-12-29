@@ -28,7 +28,8 @@ def local_models(model_server, monkeypatch):
     url, _, _ = model_server
     monkeypatch.setenv("OPENROUTER_API_KEY", "dummy-openrouter-key")
     models = json.loads(Path(DEFAULT_MODELS).read_text(encoding="utf-8"))
-    models["openrouter"]["base_url"] = url + "/api/v1"
+    for provider in ("openrouter", "openrouter-qwen35", "openrouter-qwen36-none"):
+        models[provider]["base_url"] = url + "/api/v1"
     return models
 
 

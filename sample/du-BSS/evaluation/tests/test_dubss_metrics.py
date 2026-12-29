@@ -43,6 +43,7 @@ def test_call_usage_includes_retries_and_failed_sessions():
     assert stats["requests"] == 3 + 1
     assert stats["failed_calls"] == 2
     assert stats["extra_calls"] == 2
+    assert stats["first_call_successes"] == 1
     assert stats["input_tokens"]["per_call"] == 25
     assert stats["input_tokens"]["per_case"] == 50
     assert stats["output_tokens"]["per_case"] == 0
@@ -159,6 +160,23 @@ def test_four_model_overlap_includes_two_correct_cases_without_assigning_a_sole_
     assert counts["all_wrong"] == counts["all_correct"] == 0
 
 
+def test_five_models_separate_two_and_three_correct_even_with_the_qwen_control():
+    from evaluation.metrics import overlap
+
+    cases = [SimpleNamespace(id=str(n), expected="A") for n in range(6)]
+    models = ("d3", "jev", "qwen4", "qwen36", "qwen35")
+    choices = {
+        m: {case.id: "A" if int(case.id) > i else "B" for case in cases}
+        for i, m in enumerate(models)
+    }
+    choices["qwen4-base"] = dict(choices["qwen35"])
+    counts = overlap(cases, choices)
+    assert counts["all_wrong"] == counts["all_correct"] == 1
+    assert counts["only_correct"] == {m: int(m == "d3") for m in models}
+    assert counts["only_wrong"] == {m: int(m == "qwen35") for m in models}
+    assert counts["two_correct"] == counts["three_correct"] == 1
+
+
 def test_remote_accounting_groups_routed_attempts_without_imputing_missing_costs():
     from evaluation.metrics import resources
 
@@ -227,3 +245,62 @@ def test_candidate_coverage_uses_only_actual_final_lists():
     data = resources([row(i, n) for i, n in enumerate([0, 1, 2, 3, 5, 10])])
     assert data["single_candidate"] == 1
     assert data["candidate_coverage"] == {1: 5, 3: 3, 5: 2, 10: 1}
+
+
+def test_output_failures_and_provider_count_mismatches_are_visible_in_report():
+    from evaluation.metrics import summary
+    from evaluation.reporting import sections
+
+    cases = [SimpleNamespace(id=str(i), expected="BOT_REFUSAL") for i in range(3)]
+
+    def attempt(ok):
+        return {
+            "model": "qwen/qwen3.5-9b",
+            "provider": "Fixture",
+            "ok": ok,
+            "ms": 20,
+            "input_tokens": 3400,
+            "output_tokens": 2048,
+            "reasoning_tokens": 1900 if ok else 2100,
+            "cost": 0.0002,
+        }
+
+    rows = [
+        {
+            "session": "one",
+            "id": case.id,
+            "ok": bool(ranking),
+            "ranking": ranking,
+            "start_ns": i * 100_000_000,
+            "end_ns": (i + 1) * 100_000_000,
+            "calls": calls,
+        }
+        for i, (case, ranking, calls) in enumerate(
+            zip(
+                cases,
+                [["BOT_REFUSAL"], ["SI_00005"], []],
+                [[attempt(True)], [attempt(False), attempt(True)], [attempt(False)] * 2],
+                strict=True,
+            )
+        )
+    ]
+    data = summary(cases, "checks", rows)
+    report = "\n".join(sections({"qwen35": data}))
+    assert data["resources"]["inconsistent_reasoning_counts"] == 3
+    assert data["slices"]["BOT_REFUSAL"]["missing"] == 1
+    assert "1/3（33.33%）" in report and "| 1 | 1 | 1 | 1 | 1/2（50.00%）" in report
+    assert "3 次请求报告的推理 token 数超过输出总数" in report
+    assert "0.001000 credits" in report
+
+
+def test_eight_configurations_count_only_five_models_for_overlap():
+    from evaluation.metrics import overlap
+
+    cases = [SimpleNamespace(id="one", expected="A")]
+    selected = ["d3", "jev", "qwen4", "qwen35-tuned", "qwen36-tuned"]
+    controls = ["qwen4-base", "qwen35", "qwen36", "qwen36-none"]
+    choices = {m: {"one": "A" if m in selected else "B"} for m in controls + selected}
+    stats = overlap(cases, choices)
+    assert list(stats["only_correct"]) == selected
+    assert stats["all_correct"] == 1
+    assert stats["two_correct"] == stats["three_correct"] == 0

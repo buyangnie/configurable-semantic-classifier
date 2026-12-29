@@ -33,6 +33,11 @@ def usage(response: dict) -> dict:
     provider = response.get("provider")
     if isinstance(provider, str) and provider:
         result["provider"] = provider
+        choices = response.get("choices")
+        if isinstance(choices, list) and choices and isinstance(choices[0], dict):
+            finish = choices[0].get("finish_reason")
+            if finish in ("stop", "length", "error", "content_filter", "tool_calls"):
+                result["finish_reason"] = finish
         cost = data.get("cost")
         if type(cost) in (float, int) and math.isfinite(cost) and cost >= 0:
             result["cost"] = cost

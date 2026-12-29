@@ -1,14 +1,14 @@
 # du-BSS 聊天意图分类
 
-Bolt 是面向阿联酋移动用户的服务助手。这个示例在同一套 **91 类**意图上比较四种模型。决策模型使用 [System One](engine-systemone/README.md)，生成式模型使用 [LLM](engine-llm/README.md)。两套引擎都复用仓库的 `semantic_classifier`。
+Bolt 是面向阿联酋移动用户的服务助手。这个示例在同一套 **91 类**意图上比较五种模型。决策模型使用 [System One](engine-systemone/README.md)，生成式模型使用 [LLM](engine-llm/README.md)。两套引擎都复用仓库的 `semantic_classifier`。
 
-本次实测见[四模型对比](reports/model-comparison.md)、[Qwen3.6-27B 实测](reports/qwen36-evaluation.md)、[Qwen4 改进效果](reports/llm-improvement.md)与[决策模型回归分析](reports/systemone-history.md)。
+[五模型对比](reports/model-comparison.md) · [推理开关与规则选版](reports/reasoning-and-rules.md) · [9B 新判据](reports/qwen35-tuned-evaluation.md) · [27B 新判据](reports/qwen36-tuned-evaluation.md) · [全部配置统计](reports/metrics.md)
 
 ## 单轮分类 Playground
 
 [打开在线 Playground](https://du-bss-playground.buyangnie.workers.dev/)。公开版由 Cloudflare Workers 托管，访客无需登录即可输入单条消息或选择 24 条示例进行分类。模型调用使用站点所有者的 OpenRouter 额度，请勿提交真实客户资料。
 
-如需全部 554 条单轮用例，在仓库根目录运行 `python3 sample/du-BSS/playground --ask-key`，然后打开[本地 Playground](http://127.0.0.1:8765)。两版都通过 OpenRouter 远端调用 Qwen3.6-27B。每次成功分类返回 5 个不同候选，点击即可查看对应规则、定位完整提示词，并核对输入输出 token 数及实际请求与响应。详见[启动和使用说明](playground/README.md)。
+如需全部 554 条单轮用例，在仓库根目录运行 `python3 sample/du-BSS/playground --ask-key`，然后打开[本地 Playground](http://127.0.0.1:8765)。本地版和公开版都可在右上角选择 Qwen3.6-27B（默认）或 Qwen3.5-9B，通过 OpenRouter 远端调用，均关闭推理并使用 D 版判据。每次成功分类返回 5 个不同候选，点击即可查看对应规则、定位完整提示词，并核对输入输出 token 数及实际请求与响应。详见[启动和使用说明](playground/README.md)。
 
 ## 分类口径
 
@@ -40,7 +40,11 @@ Bolt 是面向阿联酋移动用户的服务助手。这个示例在同一套 **
 | `jev` | TypeSafe 远端 `jev-latest` | 与 d3 相同 | 记录服务实际返回的版本 |
 | `qwen4-base` | Splash 本机 Qwen4-35B-A3B | [修复前的 0.2 主判据](engine-systemone/config/rules-v02-baseline.json) | 生成式基线 |
 | `qwen4` | 同一台 Splash 和同一模型 | [LLM 专用判据](engine-llm/config/rules.json) | 生成式方案 |
-| `qwen36` | OpenRouter 远端 `qwen/qwen3.6-27b` | 同一份冻结的 LLM 判据 | 记录每次路由、用量及费用 |
+| `qwen36` | OpenRouter 远端 `qwen/qwen3.6-27b` | [原判据](engine-llm/config/rules.json) | 原评测，low，上限 2,048 tokens |
+| `qwen35` | OpenRouter 远端 `qwen/qwen3.5-9b` | 原判据 | 关闭推理，上限 8,192 tokens |
+| `qwen36-none` | OpenRouter 远端 `qwen/qwen3.6-27b` | 原判据 | 关闭推理，上限 8,192 tokens |
+| `qwen35-tuned` | OpenRouter 远端 `qwen/qwen3.5-9b` | [D 版判据](engine-llm/config/rules-direct.json) | 关闭推理，上限 8,192 tokens |
+| `qwen36-tuned` | OpenRouter 远端 `qwen/qwen3.6-27b` | D 版判据 | 关闭推理，上限 8,192 tokens |
 
 `qwen4-base` 与 `qwen4` 是同一个模型的两组配置。最初的对照实验让三种模型共用 0.2 主判据。正式对比采用各自冻结的方案。d3 和 JEV 同时提交授权和优先判断，日志另存融合前的主问题排名。
 
@@ -83,16 +87,21 @@ RUN="$DU/results/my-run"
 
 ### 增加 OpenRouter 对照
 
-先在进程环境中设置 `OPENROUTER_API_KEY`。下列第一条 Python 命令会向 OpenRouter 及其路由的推理服务发送冻结判据和拼好的用户输入，按服务实际用量计费。原文以外的样本编号、预期编码及其他模型的结果只留在评测端。
+先在进程环境中设置 `OPENROUTER_API_KEY`。每条 `evaluate.py` 命令会向 OpenRouter 及其路由的推理服务发送冻结判据和拼好的用户输入，按服务实际用量计费。已完成的模型可跳过。原文以外的样本编号、预期编码及其他模型的结果只留在评测端。
 
 ```bash
 DU=sample/du-BSS
 RUN="$DU/results/my-run"
-.venv/bin/python "$DU/evaluation/evaluate.py" --run-dir "$RUN" --model qwen36 --warmup
-.venv/bin/python "$DU/evaluation/compare.py" --run-dir "$RUN" --models d3 jev qwen4 qwen36
+# 两款模型均关闭推理，先对照原判据，再按相同顺序复核新判据。
+for model in qwen35 qwen36-none qwen35-tuned qwen36-tuned; do
+    .venv/bin/python "$DU/evaluation/evaluate.py" --run-dir "$RUN" --model "$model" --warmup || break
+done
+.venv/bin/python "$DU/evaluation/compare.py" --run-dir "$RUN" --models qwen35 qwen36-none qwen35-tuned qwen36-tuned
 ```
 
-使用同一个运行目录即可复用已完成的前三组日志。比较命令不会调用模型。若仅比较两套生成式配置，传入 `--models qwen4 qwen36`。单次分类示例和鉴权排查见[生成式引擎说明](engine-llm/README.md#使用-openrouter)。
+使用同一个运行目录即可复用已完成的日志。比较命令只读取日志。如需包含原来的 `low` 档对照，使用已有的 `qwen36` 日志或单独运行 `--model qwen36`。完整的八配置比较命令见[五模型对比](reports/model-comparison.md)。
+
+评测首轮允许 1 到 10 个互异候选，重试仅请求首选。公开 Playground 固定返回 5 项。单次分类示例和鉴权排查见[生成式引擎说明](engine-llm/README.md#使用-openrouter)。
 
 ## 数据与检查
 

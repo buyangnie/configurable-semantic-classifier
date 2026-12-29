@@ -15,7 +15,8 @@ def server(model_server, monkeypatch):
     url, _, _ = model_server
     monkeypatch.setenv("OPENROUTER_API_KEY", "secret-fixture-token")
     models = json.loads(DEFAULT_MODELS.read_text())
-    models["openrouter"]["base_url"] = url + "/api/v1"
+    for provider in ("openrouter", "openrouter-qwen35", "openrouter-qwen36-none"):
+        models[provider]["base_url"] = url + "/api/v1"
     with make_server(Playground(models=models), port=0) as httpd:
         thread = Thread(target=httpd.serve_forever, args=(0.01,), daemon=True)
         thread.start()
@@ -50,9 +51,11 @@ def test_http_no_routing_overrides_or_cross_site_requests(server, model_server):
     assert model_server[2] == []
 
 
-def test_actual_request_response_and_no_credential_leak(server, model_server):
+@pytest.mark.parametrize("model", [None, "qwen/qwen3.5-9b", "qwen/qwen3.6-27b"])
+def test_actual_request_response_and_no_credential_leak(server, model_server, model):
+    expected = model or "qwen/qwen3.6-27b"
     reply = {
-        "model": "qwen/qwen3.6-27b",
+        "model": expected,
         "choices": [
             {
                 "message": {
@@ -64,7 +67,13 @@ def test_actual_request_response_and_no_credential_leak(server, model_server):
         "debug": "secret-fixture-token",
     }
     model_server[1].append(reply)
-    status, raw = request(server, body={"text": "Data?"}, Origin=f"http://127.0.0.1:{server}")
+    body = {"text": "Data?"}
+    if model:
+        body["model"] = model
+    status, raw = request(server, body=body, Origin=f"http://127.0.0.1:{server}")
+    payload = model_server[2][0][1]
+    assert payload["model"] == expected
+    assert payload["reasoning"] == {"effort": "none"} and payload["max_tokens"] == 8192
     assert status == 200
     result = json.loads(raw)
     assert result["calls"][0]["request"] == model_server[2][0][1]

@@ -13,7 +13,14 @@ from .metrics import development
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
-MODELS = ("d3", "jev", "qwen4-base", "qwen4", "qwen36")
+OPENROUTER_PROFILES = {
+    "qwen36": "openrouter",
+    "qwen35": "openrouter-qwen35",
+    "qwen36-none": "openrouter-qwen36-none",
+    "qwen35-tuned": "openrouter-qwen35",
+    "qwen36-tuned": "openrouter-qwen36-none",
+}
+MODELS = ("d3", "jev", "qwen4-base", "qwen4", *OPENROUTER_PROFILES)
 SPLITS = ("uat", "checks")
 
 

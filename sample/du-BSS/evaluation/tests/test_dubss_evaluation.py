@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 
+import pytest
 from evaluation.evaluate import main
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -250,7 +251,9 @@ def test_warmup_not_scored_or_repeated_on_completed_resume(tmp_path, model_serve
     assert stats["resources"]["requests"] == 1
 
 
-def test_comparison_defaults_to_three_distinct_models(tmp_path, model_server, monkeypatch):
+def test_comparison_preserves_three_model_defaults_and_adds_two_openrouter_runs(
+    tmp_path, model_server, monkeypatch
+):
     from dubss_systemone import DuBSSClassifier
     from evaluation.compare import main as compare
 
@@ -325,19 +328,98 @@ def test_comparison_defaults_to_three_distinct_models(tmp_path, model_server, mo
     assert "`qwen/qwen3.6-27b`" in single and "远端 | OpenRouter" in single
     assert "服务端排队" in single and "Splash" not in single
 
+    replies.extend(
+        [
+            {
+                "model": "qwen/qwen3.5-9b",
+                "provider": "Other route",
+                "usage": {
+                    "cost": 0.0003,
+                    "prompt_tokens": 3500,
+                    "completion_tokens": 15,
+                    "completion_tokens_details": {"reasoning_tokens": 0},
+                },
+                "choices": [
+                    {
+                        "finish_reason": "stop",
+                        "message": {"content": '{"labels":["Remaining data"]}'},
+                    }
+                ],
+            }
+        ]
+        * 2
+    )
+    assert main([*cli, "--model", "qwen35", "--models", str(models), "--limit", "1"]) == 0
+    assert compare([*cli, "--models", "d3", "jev", "qwen4", "qwen36", "qwen35"]) == 0
+    five = json.loads((tmp_path / "comparison/summary.json").read_text())
+    assert len(five["uat"]["pairs"]) == 10
+    assert five["uat"]["runs"]["qwen35"]["requested"] == "qwen/qwen3.5-9b"
+    assert five["uat"]["models"]["qwen36"] == extended["uat"]["models"]["qwen36"]
+    doc = (tmp_path / "comparison/model-comparison.md").read_text()
+    assert "五模型错例" in doc and "四模型错例" not in doc
+    assert "恰有两种模型命中" in doc and "恰有三种模型命中" in doc
+    assert doc.count("0.002100 credits") == doc.count("0.000300 credits") == 2
+    assert (tmp_path / "comparison/qwen36-evaluation.md").read_text().split("## UAT")[0] == single
+    single = (tmp_path / "comparison/qwen35-evaluation.md").read_text()
+    assert "`qwen/qwen3.5-9b`" in single and "远端 | OpenRouter" in single
+    assert "实际候选覆盖率" in single and "Other route" in single and "0.000300 credits" in single
+    assert "Qwen3.6" not in single and "0.002100 credits" not in single
+    assert "1/1 次请求回传了推理 token 数，均为 0" in single
+    assert "`stop` 1 次" in single
 
-def test_qwen36_runs_through_openrouter_with_usage_and_no_key_in_logs(
-    tmp_path, model_server, monkeypatch
+    replies.extend(
+        [
+            {
+                "model": "qwen/qwen3.6-27b",
+                "provider": "Large without reasoning",
+                "usage": {
+                    "cost": 0.00120,
+                    "prompt_tokens": 3500,
+                    "completion_tokens": 15,
+                    "completion_tokens_details": {"reasoning_tokens": 0},
+                },
+                "choices": [{"message": {"content": '{"labels":["Remaining data"]}'}}],
+            }
+        ]
+        * 2
+    )
+    assert main([*cli, "--model", "qwen36-none", "--models", str(models), "--limit", "1"]) == 0
+    assert compare([*cli, "--models", "d3", "jev", "qwen4", "qwen36", "qwen36-none", "qwen35"]) == 0
+    full = json.loads((tmp_path / "comparison/summary.json").read_text())["uat"]
+    assert len(full["pairs"]) == 15
+    assert "qwen36/qwen36-none" in full["pairs"]
+    assert set(full["overlap"]["only_correct"]) == {"d3", "jev", "qwen4", "qwen36-none", "qwen35"}
+    assert full["runs"]["qwen36-none"]["request"] != full["runs"]["qwen36"]["request"]
+    doc = (tmp_path / "comparison/model-comparison.md").read_text()
+    assert "五模型错例" in doc and "本节 Qwen3.6-27B 只计无推理配置" in doc
+    off_doc = (tmp_path / "comparison/qwen36-none-evaluation.md").read_text()
+    assert "0.001200 credits" in off_doc and "0.002100 credits" not in off_doc
+    assert "`reasoning.effort=none`" in off_doc and "`qwen/qwen3.6-27b`" in off_doc
+
+
+@pytest.mark.parametrize(
+    ("model", "provider", "expected_id", "effort"),
+    [
+        ("qwen36", "openrouter", "qwen/qwen3.6-27b", "low"),
+        ("qwen35", "openrouter-qwen35", "qwen/qwen3.5-9b", "none"),
+        ("qwen36-none", "openrouter-qwen36-none", "qwen/qwen3.6-27b", "none"),
+        ("qwen35-tuned", "openrouter-qwen35", "qwen/qwen3.5-9b", "none"),
+        ("qwen36-tuned", "openrouter-qwen36-none", "qwen/qwen3.6-27b", "none"),
+    ],
+)
+def test_openrouter_usage_and_no_key_in_logs(
+    tmp_path, model_server, monkeypatch, model, provider, expected_id, effort
 ):
     url, replies, requests = model_server
     monkeypatch.setenv("OPENROUTER_API_KEY", "secret-fixture-value")
     models = tmp_path / "models.json"
     settings = json.loads((ROOT / "engine-llm/config/models.json").read_text())
-    settings["openrouter"]["base_url"] = url + "/api/v1"
+    reasoning = 410 if effort == "low" else 0
+    settings[provider]["base_url"] = url + "/api/v1"
     models.write_text(json.dumps(settings))
     replies.append(
         {
-            "model": "qwen/qwen3.6-27b",
+            "model": expected_id,
             "provider": "Example",
             "choices": [
                 {"finish_reason": "stop", "message": {"content": '{"labels":["Remaining data"]}'}}
@@ -346,7 +428,7 @@ def test_qwen36_runs_through_openrouter_with_usage_and_no_key_in_logs(
                 "cost": 0.0024,
                 "prompt_tokens": 3691,
                 "completion_tokens": 416,
-                "completion_tokens_details": {"reasoning_tokens": 410},
+                "completion_tokens_details": {"reasoning_tokens": reasoning},
             },
         }
     )
@@ -354,7 +436,7 @@ def test_qwen36_runs_through_openrouter_with_usage_and_no_key_in_logs(
         main(
             [
                 "--model",
-                "qwen36",
+                model,
                 "--models",
                 str(models),
                 "--run-dir",
@@ -367,12 +449,19 @@ def test_qwen36_runs_through_openrouter_with_usage_and_no_key_in_logs(
         )
         == 0
     )
-    folder = tmp_path / "qwen36/uat"
+    folder = tmp_path / model / "uat"
     assert requests[0][0] == "/api/v1/chat/completions"
-    assert requests[0][1]["model"] == "qwen/qwen3.6-27b"
+    assert requests[0][1]["model"] == expected_id
+    assert requests[0][1]["reasoning"] == {"effort": effort}
+    if model.endswith("-tuned"):
+        from dubss_llm import TUNED_RULES, LLMClassifier
+
+        engine = LLMClassifier(provider=provider, models=models, rules=TUNED_RULES[provider])
+        assert requests[0][1] == engine.request(requests[0][1]["messages"][1]["content"])
     assert all("secret-fixture-value" not in p.read_text() for p in folder.iterdir())
     row = json.loads((folder / "predictions.jsonl").read_text())
     assert row["choice"] == "SI_00077"
     assert row["calls"][0]["provider"] == "Example"
+    assert row["calls"][0]["finish_reason"] == "stop"
     assert row["calls"][0]["cost"] == 0.0024
-    assert row["calls"][0]["reasoning_tokens"] == 410
+    assert row["calls"][0]["reasoning_tokens"] == reasoning

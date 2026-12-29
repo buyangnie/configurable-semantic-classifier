@@ -1,16 +1,16 @@
 # du-BSS 分类 Playground
 
-单轮测试一个意图，固定通过 OpenRouter 远端调用 Qwen3.6-27B（`qwen/qwen3.6-27b`）。同一页展示 5 个有序候选、选中候选的原始判据、模型调用的提示词和返回内容。支持直接输入或选择示例。
+在右上角选择 Qwen3.6-27B（默认，`qwen/qwen3.6-27b`）或 Qwen3.5-9B（`qwen/qwen3.5-9b`）。本地版和公开版都通过 OpenRouter 远端调用，关闭推理，输出上限为 8,192 tokens。切换模型会保留输入、清除上次结果，不自动调用。同一页展示 5 个有序候选、选中候选的原始判据、模型调用的提示词和返回内容。支持直接输入或选择示例。
 
 ## 在线使用
 
 [打开 Cloudflare 公开演示](https://du-bss-playground.buyangnie.workers.dev/)。输入一条消息或选择 24 条示例之一，点“运行分类”或按回车即可。访客无需登录，也无需提供 API 密钥。页面打开时展示示例标注的预期规则和请求预览。只有提交后才会显示模型排名和实际 token 数。
 
-公开演示的网页与分类接口由同一个 Cloudflare Worker 提供。浏览器只向本站的 `POST /api/classify` 发送 `{"text":"What's my balance?"}` 这样的单条消息。Worker 使用固定模型和判据向 OpenRouter 请求分类，调用消耗站点所有者的 OpenRouter 额度。额度由所有者在 OpenRouter 的密钥设置中管理，应用没有另外设置每日或每个 IP 的调用限额。
+公开演示的网页与分类接口由同一个 Cloudflare Worker 提供。浏览器只向本站的 `POST /api/classify` 发送单条消息和选中的模型，例如 `{"text":"What's my balance?","model":"qwen/qwen3.5-9b"}`。省略 `model` 时使用 27B。Worker 只接受上面两个型号，使用固定判据向 OpenRouter 请求分类，调用消耗站点所有者的 OpenRouter 额度。额度由所有者在 OpenRouter 的密钥设置中管理，应用没有另外设置每日或每个 IP 的调用限额。
 
 - 请勿输入真实客户资料、访问密钥或其他敏感信息。提交的文本和判据会发往 OpenRouter 及其模型服务商。
 - 使用 Cloudflare 的 [Worker Secret](https://developers.cloudflare.com/workers/configuration/secrets/) 保存 `OPENROUTER_API_KEY`。密钥不会写入构建产物或返回浏览器。Worker 不保存输入或输出，响应设置为 `no-store`。模型服务报错时只展示简短提示和状态信息。
-- 91 类判据、请求模板和 24 条精选示例均公开可读。服务端独立构造请求，拒绝自定义模型、提示词、其他字段和跨站浏览器请求。演示接口向公众开放，来源检查无法阻止脚本提交分类请求。
+- 91 类判据、请求模板和 24 条精选示例均公开可读。服务端独立构造请求，拒绝名单外的模型、自定义提示词、其他字段和跨站浏览器请求。演示接口向公众开放，来源检查无法阻止脚本提交分类请求。
 
 ## 本地启动
 
@@ -36,9 +36,9 @@ python3 sample/du-BSS/playground --ask-key
 
 ## 固定 Top 5
 
-[Playground 服务](backend/service.py) 复用 [LLMClassifier](../engine-llm/src/dubss_llm/classifier.py) 和全部 [91 个业务判据](../engine-llm/config/rules.json)。仅在内存中将排序指令 G7 改为先选首选、再补四个不同备选，使用 `rank_limit=5` 和 `require_full_ranking=true`。JSON Schema 限制名称枚举、数组长度及唯一性。在线版由 Worker 校验，本地版由 Python 服务校验。显示的是模型实际给出的五项，未生成概率。
+[Playground 服务](backend/service.py) 复用 [LLMClassifier](../engine-llm/src/dubss_llm/classifier.py) 和[D 版的 91 个业务判据](../engine-llm/config/rules-direct.json)。仅在内存中将排序指令 G7 改为先选首选、再补四个不同备选，使用 `rank_limit=5` 和 `require_full_ranking=true`。JSON Schema 限制名称枚举、数组长度及唯一性。在线版由 Worker 校验，本地版由 Python 服务校验。显示的是模型实际给出的五项，未生成概率。
 
-首轮输出格式不合格时最多重试一次，重试仍要求五项，可能产生第二次调用费用。在线版遇到模型服务鉴权、额度、限流或网络错误会直接提示。两次都失败时展示错误及调用记录，不补造候选。原[四模型评测](../reports/model-comparison.md)沿用当时的可变长度规则，其成绩不能当作固定五项的验证结果。
+首轮输出格式不合格时最多重试一次，重试仍要求五项，可能产生第二次调用费用。在线版遇到模型服务鉴权、额度、限流或网络错误会直接提示。两次都失败时展示错误及调用记录，不补造候选。[五模型评测](../reports/model-comparison.md)的首轮允许 1 到 10 个候选，成绩不能当作固定五项的验证结果。
 
 ## 本地服务的数据边界
 
@@ -68,6 +68,12 @@ node sample/du-BSS/playground/tests/worker_check.mjs "$output"
 ```bash
 (cd "$output" && npx --yes wrangler@4.177.0 secret put OPENROUTER_API_KEY)
 ```
+
+## 发布与回退
+
+本次由单模型 Qwen3.6-27B（原判据、low、2,048 tokens）迁移至双模型（D 版、none、8,192 tokens）。下拉框只切换模型，不切换规则。公网验收使用同一余额查询，确认两款模型都返回 5 个不同候选、首选正确，并能逐项查看判据和实际调用。9B 用了 2 次请求，27B 用了 1 次。本次只核对交互和该条首选，未独立标注第 2 至 5 名，不能由此估计固定五项的准确率。
+
+需要回退时，在 Cloudflare 的 `du-bss-playground` 部署历史中确认目标版本。原单模型源码为 `f87a242`，可从该提交独立构建并重新部署，保留服务端 Secret。回退后应重新检查模型、请求模板与公开访问。
 
 ## 离线检查
 

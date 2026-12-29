@@ -12,6 +12,10 @@ from . import prompts
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_MODELS = ROOT / "config" / "models.json"
 DEFAULT_RULES = ROOT / "config" / "rules.json"
+TUNED_RULES = {
+    "openrouter-qwen35": DEFAULT_RULES.with_name("rules-direct.json"),
+    "openrouter-qwen36-none": DEFAULT_RULES.with_name("rules-direct.json"),
+}
 
 
 class LLMClassifier(Engine):
@@ -35,7 +39,7 @@ class LLMClassifier(Engine):
 
     def request(self, text: str, *, history=()) -> dict:
         request = super().request(text, history=history)
-        if self.provider == "openrouter":
+        if self.provider == "openrouter" or self.provider.startswith("openrouter-"):
             # OpenRouter routes the same model across several inference providers.
             request["provider"] = {"require_parameters": True}
             effort = request.pop("reasoning_effort", None)

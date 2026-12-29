@@ -32,7 +32,16 @@ def export_catalog():
     retry["messages"][0]["content"] = original
     if retry != request or not updated.startswith(original):
         raise ValueError("Review the static retry template before publishing")
+    for model, engine in app.engines.items():
+        payload = engine.request("placeholder")
+        payload["messages"][1]["content"] = ""
+        if payload != {**request, "model": model} or engine.retry_request(payload) != {
+            **app.engine.retry_request(request),
+            "model": model,
+        }:
+            raise ValueError("Review differing model templates before publishing")
     return {
+        "models": list(app.engines),
         "intents": app.intents,
         "rules": app.rules,
         "examples": [examples[key] for key in PUBLIC_IDS],

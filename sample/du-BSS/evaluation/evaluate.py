@@ -13,12 +13,13 @@ for path in (ROOT, ROOT / "engine-systemone/src", ROOT / "engine-llm/src"):
     sys.path.insert(0, str(path))
 
 from dubss.engine import ClassificationFailure  # noqa: E402
-from dubss_llm import LLMClassifier  # noqa: E402
+from dubss_llm import TUNED_RULES, LLMClassifier  # noqa: E402
 from dubss_systemone import BASELINE_RULES, DEFAULT_POLICY, DEFAULT_PRIORITY, DuBSSClassifier  # noqa: E402
 
 from evaluation.metrics import summary  # noqa: E402
 from evaluation.records import (  # noqa: E402
     MODELS,
+    OPENROUTER_PROFILES,
     SPLITS,
     data_id,
     dataset,
@@ -49,8 +50,11 @@ def make_engine(args):
     else:
         if args.no_priority or args.priority_rules or args.policy_rules or args.no_policy:
             raise ValueError("Priority rules only apply to System One")
-        if args.model == "qwen36":
-            options["provider"] = "openrouter"
+        if args.model in OPENROUTER_PROFILES:
+            provider = OPENROUTER_PROFILES[args.model]
+            options["provider"] = provider
+            if args.model.endswith("-tuned"):
+                options.setdefault("rules", TUNED_RULES[provider])
         if args.model == "qwen4-base":
             if args.rules:
                 raise ValueError("Baseline uses the unchanged System One main rules")

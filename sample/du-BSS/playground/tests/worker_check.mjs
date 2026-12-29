@@ -45,6 +45,10 @@ test('Only one single-line text field is accepted from this origin', async (t) =
     { text: 'a\nb' },
     { text: 1 },
     { ...input, model: 'something-else' },
+    { ...input, model: '__proto__' },
+    { ...input, model: null },
+    { ...input, model: ['qwen/qwen3.5-9b'] },
+    { ...input, model: 'qwen/qwen3.5-9b', reasoning: { effort: 'high' } },
     { ...input, messages: [] },
   ]) {
     assert.equal((await submit(data)).status, 400);
@@ -118,4 +122,32 @@ test('Never return a key even if a provider echoes it in an otherwise valid answ
   const res = await submit(input);
   assert.equal(res.status, 502);
   assert.ok(!(await res.text()).includes(env.OPENROUTER_API_KEY));
+});
+
+test('Only the selected public model changes on both attempts', async (t) => {
+  assert.deepEqual(catalog.models, ['qwen/qwen3.6-27b', 'qwen/qwen3.5-9b']);
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    const body = JSON.parse(init.body);
+    calls.push(body);
+    const labels = calls.length % 2 ? names.slice(0, 1) : names;
+    return Response.json({ ...reply(labels), model: body.model });
+  });
+  for (const model of catalog.models) {
+    const res = await submit({ ...input, model });
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.deepEqual(body.ranking, ranking);
+    assert.equal(body.calls.length, 2);
+    for (const call of body.calls) {
+      assert.equal(call.request.model, model);
+      assert.equal(call.response.model, model);
+      assert.equal(call.request.max_tokens, 8192);
+      assert.deepEqual(call.request.reasoning, { effort: 'none' });
+    }
+  }
+  assert.equal(calls.length, 4);
+  for (let i = 0; i < 2; i++) {
+    assert.deepEqual(calls[i + 2], { ...calls[i], model: catalog.models[1] });
+  }
 });

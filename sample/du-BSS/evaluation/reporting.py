@@ -3,7 +3,7 @@
 import csv
 
 from .metrics import KS, overlapping_runs
-from .records import dataset, labels
+from .records import OPENROUTER_PROFILES, dataset, labels
 
 NAMES = {
     "d3": "d3",
@@ -11,12 +11,16 @@ NAMES = {
     "qwen4-base": "Qwen4 基线",
     "qwen4": "Qwen4 专用判据",
     "qwen36": "Qwen3.6-27B（OpenRouter）",
+    "qwen35": "Qwen3.5-9B（无推理）",
+    "qwen36-none": "Qwen3.6-27B（无推理）",
+    "qwen35-tuned": "Qwen3.5-9B（无推理 · 新判据）",
+    "qwen36-tuned": "Qwen3.6-27B（无推理 · 新判据）",
 }
 DEFAULT_INTERFACES = {
     "d3": ("本地", "Ollama · System One"),
     "jev": ("远端", "TypeSafe · System One"),
     "qwen4": ("本地", "Splash · Chat Completions"),
-    "qwen36": ("远端", "OpenRouter · Chat Completions"),
+    **{m: ("远端", "OpenRouter · Chat Completions") for m in OPENROUTER_PROFILES},
 }
 SLICES = {
     "single": "单轮",
@@ -95,6 +99,13 @@ def model_details(report, selected):
         "模型标识来自 UAT 和 Checks 的响应。部署方式和接口按项目预设列出，"
         "使用 `--models` 指定其他服务时以评测时的连接配置为准。"
     )
+    if any(m in OPENROUTER_PROFILES and m != "qwen36" for m in selected):
+        yield (
+            "无推理配置向 OpenRouter 发送 `reasoning.effort=none`，输出上限为 8,192 tokens。"
+            "首轮允许返回 1 至 10 个候选，重试时只请求首选。"
+        )
+    if "qwen36" in selected and any(m in selected for m in ("qwen36-none", "qwen36-tuned")):
+        yield "Qwen3.6-27B（OpenRouter）为原始对照，推理档位为 `low`，输出上限为 2,048 tokens。"
     if quantized:
         yield "本地 Qwen4 使用 GGUF 量化版本 `UD-Q4_K_XL`。"
     if remote:
@@ -105,6 +116,35 @@ def sections(scores):
     first = next(iter(scores.values()))
     yield metrics_table(scores)
     yield f"本批参考标签覆盖 91 个编码中的 {first['classes']} 个。Macro-F1 只对这些有样本的编码等权平均。"
+    if any(s["missing"] for s in scores.values()):
+        yield "### 有效返回与首选错误"
+        yield table(
+            [
+                "配置",
+                "首次即有效",
+                "后续转有效",
+                "最终无有效结果",
+                "有效但首选错误",
+                "仅有效结果的 Top-1",
+            ],
+            [
+                [
+                    NAMES[m],
+                    initial,
+                    valid - initial,
+                    s["missing"],
+                    valid - s["hits"][1],
+                    hit(s["hits"][1], valid) if valid else "—",
+                ]
+                for m, s in scores.items()
+                for valid in [s["total"] - s["missing"]]
+                for initial in [s["resources"]["first_call_successes"]]
+            ],
+        )
+        yield (
+            "首选错误只统计已返回有效候选的输入。最后一列排除了无有效结果的输入，"
+            "只用于区分返回失败和选错意图。横向比较使用全量 Top-1。"
+        )
     yield "### 分组 Top-1"
     yield table(
         ["分组", *[NAMES[m] for m in scores]],
@@ -116,6 +156,10 @@ def sections(scores):
     )
     if "BOT_REFUSAL" in first["slices"]:
         yield "### 拒答边界"
+        for m, s in scores.items():
+            missing = s["slices"]["BOT_REFUSAL"]["missing"]
+            if missing:
+                yield f"{NAMES[m]} 的漏拒答中有 {missing} 条未返回有效分类，其余才是被分到其他意图的样本。"
         yield table(
             ["配置", "漏拒答", "其他意图被拒答", "拒答精确率", "拒答召回率"],
             [
@@ -193,7 +237,8 @@ def sections(scores):
         "每次用量仅对有计量的请求求平均。各服务 token 计数方式不同，存在缺测时不估算整条用量，记作 —。"
     )
 
-    if "qwen36" in usage:
+    routers = [m for m in usage if m in OPENROUTER_PROFILES]
+    if routers:
         yield "### 实际候选覆盖率"
         yield "按全体样本数计算，表示最终返回的候选数量。命中率仍按真实意图是否进入对应排名计算。"
         yield table(
@@ -207,9 +252,12 @@ def sections(scores):
                 for m, r in usage.items()
             ],
         )
-        router = usage["qwen36"]
         yield "### OpenRouter 路由和计费"
         yield "以下按单次请求和实际服务商统计，包含重试。各家处理的样本不同，仅用于说明路由构成。"
+    for model in routers:
+        router = usage[model]
+        if len(routers) > 1:
+            yield f"#### {NAMES[model]}"
         yield table(
             ["服务商", "请求数", "失败请求", "P50 ms", "P95 ms", "已记录费用（credits）"],
             [
@@ -234,9 +282,29 @@ def sections(scores):
         yield (
             f"共 {router['requests']} 次评测请求，其中 {samples} 次返回费用。"
             f"已报告的费用合计 {cost} credits，未计入预热或未返回用量的请求。"
-            f"有计量的请求平均使用 {fmt(router['reasoning_tokens']['per_call'])} 个推理 tokens，"
-            "已包含在输出用量中。"
+            + reasoning_note(router)
         )
+        if router["finish_reasons"]:
+            counts = "、".join(
+                f"`{reason}` {n} 次" for reason, n in sorted(router["finish_reasons"].items())
+            )
+            yield f"接口回传的结束原因包括 {counts}。正常结束的响应仍须通过候选名称和去重校验。"
+
+
+def reasoning_note(router):
+    data = router["reasoning_tokens"]
+    if not data["measured"]:
+        return "接口未返回推理 token 数。"
+    if data["max"] == 0:
+        return f"其中 {data['measured']}/{router['requests']} 次请求回传了推理 token 数，均为 0。"
+    inconsistent = router["inconsistent_reasoning_counts"]
+    note = f"有计量的请求平均使用 {fmt(data['per_call'])} 个推理 tokens，"
+    if inconsistent:
+        return (
+            note + f"其中有 {inconsistent} 次请求报告的推理 token 数超过输出总数。"
+            "两项均保留接口原值，不相加，也不据此推算费用。"
+        )
+    return note + "已包含在输出用量中。"
 
 
 def examples_csv(dest, split, data):
@@ -309,14 +377,18 @@ def write_reports(dest, report):
             body.extend(sections(scores))
             if not model and data["overlap"]:
                 common = data["overlap"]
-                count = "四" if "two_correct" in common else "三"
+                count = {3: "三", 4: "四", 5: "五"}[len(common["only_correct"])]
                 body.append(f"### {count}模型错例分布")
-                middle = (
-                    f"恰有两种模型命中 {common['two_correct']} 条。"
-                    if "two_correct" in common
-                    else ""
+                middle = "".join(
+                    f"恰有{n}种模型命中 {common[k]} 条。"
+                    for k, n in (("two_correct", "两"), ("three_correct", "三"))
+                    if k in common
                 )
                 note = "Qwen4 只统计专用判据配置。" if "qwen4" in models else ""
+                if any(m.endswith("-tuned") for m in models):
+                    note += "同一型号优先计入无推理的新判据配置，其他配置保留在逐对比较中。"
+                elif "qwen36-none" in models and "qwen36" in models:
+                    note += "本节 Qwen3.6-27B 只计无推理配置。原配置仍列入逐对比较。"
                 body.append(
                     f"{count}者均正确 {common['all_correct']} 条，均未命中 {common['all_wrong']} 条。"
                     f"{middle}{note}"

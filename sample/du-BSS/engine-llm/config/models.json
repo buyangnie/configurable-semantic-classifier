@@ -23,5 +23,31 @@
     "response_format": "label_enum",
     "rank_limit": 10,
     "api_key_env": "OPENROUTER_API_KEY"
+  },
+  "openrouter-qwen35": {
+    "backend": "llm",
+    "protocol": "openai",
+    "base_url": "https://openrouter.ai/api/v1",
+    "model": "qwen/qwen3.5-9b",
+    "temperature": 0,
+    "timeout": 300,
+    "max_tokens": 8192,
+    "reasoning_effort": "none",
+    "response_format": "label_enum",
+    "rank_limit": 10,
+    "api_key_env": "OPENROUTER_API_KEY"
+  },
+  "openrouter-qwen36-none": {
+    "backend": "llm",
+    "protocol": "openai",
+    "base_url": "https://openrouter.ai/api/v1",
+    "model": "qwen/qwen3.6-27b",
+    "temperature": 0,
+    "timeout": 300,
+    "max_tokens": 8192,
+    "reasoning_effort": "none",
+    "response_format": "label_enum",
+    "rank_limit": 10,
+    "api_key_env": "OPENROUTER_API_KEY"
   }
 }

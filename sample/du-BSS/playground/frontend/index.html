@@ -13,7 +13,12 @@
     <div class="brand"><img src="/mark.svg" width="30" height="30" alt="">du-BSS</div>
     <span class="slash">/</span>
     <h1>分类 Playground</h1>
-    <div class="model"><span data-icon="cube"></span>Qwen3.6-27B<span class="divider"></span>
+    <div class="model"><span data-icon="cube"></span>
+      <label class="model-choice">
+        <select id="model" aria-label="选择分类模型" disabled></select>
+        <span data-icon="down"></span>
+      </label>
+      <span class="divider"></span>
       <span class="endpoint" id="endpoint"><i></i>OpenRouter <span>远端</span></span>
     </div>
   </header>

@@ -13,7 +13,8 @@ def test_interactive_playground(model_server, monkeypatch):
     url, replies, requests = model_server
     monkeypatch.setenv("OPENROUTER_API_KEY", "test-only")
     models = json.loads(DEFAULT_MODELS.read_text())
-    models["openrouter"]["base_url"] = url + "/api/v1"
+    for provider in ("openrouter", "openrouter-qwen35", "openrouter-qwen36-none"):
+        models[provider]["base_url"] = url + "/api/v1"
     app = Playground(models=models)
     ranking = ["SI_00077", "SI_00005", "SI_00078", "BOT_REFUSAL", "SI_00096"]
     names = [app.rules[k]["name"] for k in ranking]

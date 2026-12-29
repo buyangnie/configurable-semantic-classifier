@@ -54,6 +54,8 @@ $$('[data-icon]').forEach((node) => node.replaceWith(icon(node.dataset.icon)));
 
 const publicDemo = document.documentElement.hasAttribute('data-public');
 const query = $('#query');
+const modelSelect = $('#model');
+const modelName = () => modelSelect.selectedOptions[0]?.textContent || '';
 const library = $('#library');
 const detail = $('#detail');
 const titles = { prompt: '提示词', request: '请求 JSON', output: '模型输出', response: '响应 JSON' };
@@ -79,6 +81,7 @@ const rule = () => result?.rules[selection] || (preview() && example && info.rul
 function currentRequest() {
   if (call()) return call().request;
   const request = structuredClone(info.request);
+  request.model = modelSelect.value;
   request.messages[1].content = query.value;
   return request;
 }
@@ -107,6 +110,8 @@ function fields(pairs, cls = '') {
 }
 
 function updateControls() {
+  modelSelect.disabled = busy || !info;
+  modelSelect.title = modelSelect.value + ' · reasoning=none';
   $('#run').disabled = busy || !info?.ready || !query.value.trim();
   $('#examples').disabled = busy || !info;
   query.readOnly = busy;
@@ -193,7 +198,7 @@ function renderRanks() {
       el(
         'span',
         '',
-        statusMessage || (busy ? 'Qwen3.6-27B · OpenRouter' : '运行后会在这里显示 5 个候选意图'),
+        statusMessage || (busy ? modelName() + ' · OpenRouter' : '运行后会在这里显示 5 个候选意图'),
       ),
     );
     return;
@@ -416,7 +421,7 @@ async function classify(event) {
       headers: { 'Content-Type': 'application/json' },
       credentials: 'omit',
       redirect: 'error',
-      body: JSON.stringify({ text: query.value }),
+      body: JSON.stringify({ text: query.value, model: modelSelect.value }),
     });
     const data = await response.json();
     if (data.calls?.length) {
@@ -435,6 +440,10 @@ async function classify(event) {
   }
 }
 
+modelSelect.addEventListener('change', () => {
+  resetOutput();
+  render();
+});
 $('#input-panel').addEventListener('submit', classify);
 $('#clear').addEventListener('click', () => applyExample(null));
 query.addEventListener('input', () => {
@@ -578,7 +587,7 @@ $('#metrics').addEventListener('click', () => {
       : [];
   area.append(
     fields([
-      ['模型', data.model || info.model],
+      ['模型', data.model || data.request.model],
       ['服务商', data.provider || '—'],
       ['接口', 'OpenRouter · Chat Completions'],
       ['当前请求', '第 ' + (callIndex + 1) + ' 次，共 ' + result.calls.length + ' 次'],
@@ -682,6 +691,11 @@ async function init() {
       query.value = example.text;
       $('#endpoint span').textContent = '免登录';
     }
+    for (const id of info.models) {
+      const label = id.split('/').pop().replace(/^qwen/, 'Qwen').replace(/b$/, 'B');
+      modelSelect.add(new Option(label, id));
+    }
+    modelSelect.value = info.model;
     $('#endpoint').classList.toggle('ready', info.ready);
     $('#endpoint').title = publicDemo
       ? '通过 Cloudflare Workers 调用 OpenRouter'

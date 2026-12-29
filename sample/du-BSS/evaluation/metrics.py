@@ -122,10 +122,20 @@ def resources(rows):
         "provider_stats": routes,
         "recorded_cost": math.fsum(costs) if costs else None,
         "cost_samples": len(costs),
+        "finish_reasons": dict(
+            Counter(c["finish_reason"] for c in calls if c.get("finish_reason"))
+        ),
         "reasoning_tokens": tokens("reasoning_tokens"),
+        "inconsistent_reasoning_counts": sum(
+            c.get("reasoning_tokens") is not None
+            and c.get("output_tokens") is not None
+            and c["reasoning_tokens"] > c["output_tokens"]
+            for c in calls
+        ),
         "models": sorted({c["model"] for c in calls if c["model"]}),
         "requests": len(calls),
         "failed_calls": sum(not c["ok"] for c in calls),
+        "first_call_successes": sum(attempts[0]["ok"] for attempts in by_case.values()),
         "extra_calls": len(calls) - len(by_case),
         "retried_cases": sum(len(attempts) > 1 for attempts in by_case.values()),
         "mean_rank_length": mean(sizes) if sizes else None,
@@ -174,7 +184,11 @@ def summary(cases, split, rows):
     for name, subset in slices(cases, split).items():
         if subset:
             metrics = score(subset, ranks)
-            result["slices"][name] = {"n": len(subset), "hits": metrics["hits"]}
+            result["slices"][name] = {
+                "n": len(subset),
+                "hits": metrics["hits"],
+                "missing": metrics["missing"],
+            }
     if any("main_ranking" in r for r in rows):
         main = {r["id"]: r["main_ranking"] for r in rows if r["ok"]}
         result["main_only"] = score(cases, main)["hits"]
@@ -182,13 +196,18 @@ def summary(cases, split, rows):
 
 
 def overlap(cases, choices):
-    """Count each deployed configuration once, excluding the LLM control."""
-    models = [m for m in choices if m != "qwen4-base"]
+    """Count each model once in the overlap table, keeping controls in pairwise scores."""
+    controls = {"qwen4-base"}
+    for versions in (("qwen36-tuned", "qwen36-none", "qwen36"), ("qwen35-tuned", "qwen35")):
+        selected = [version for version in versions if version in choices]
+        controls.update(selected[1:])
+    models = [m for m in choices if m not in controls]
     if len(models) < 3:
         return None
     only_correct = dict.fromkeys(models, 0)
     only_wrong = dict.fromkeys(models, 0)
-    all_correct = all_wrong = two_correct = 0
+    all_correct = all_wrong = 0
+    middle = Counter()
     for case in cases:
         winning = [m for m in models if choices[m][case.id] == case.expected]
         if not winning:
@@ -200,13 +219,14 @@ def overlap(cases, choices):
         elif len(winning) == len(models) - 1:
             only_wrong[next(m for m in models if m not in winning)] += 1
         else:
-            two_correct += 1
+            middle[len(winning)] += 1
     return {
         "all_correct": all_correct,
         "all_wrong": all_wrong,
         "only_correct": only_correct,
         "only_wrong": only_wrong,
-        **({"two_correct": two_correct} if len(models) == 4 else {}),
+        **({"two_correct": middle[2]} if len(models) >= 4 else {}),
+        **({"three_correct": middle[3]} if len(models) >= 5 else {}),
     }
 
 

@@ -1,6 +1,10 @@
 # 生成式判据的开发记录
 
-## 对照方法
+## 无推理模型
+
+Qwen3.5-9B 和 Qwen3.6-27B 使用相同的 91 个业务编码，关闭推理后分别评估原判据与[局部修订的 D 版](../config/rules-direct.json)。开发组选版、全量 UAT 复测和 Checks 分开报告，详见[选版记录](../../reports/reasoning-and-rules.md)与[五模型对比](../../reports/model-comparison.md)。
+
+## 本地 Qwen4 对照方法
 
 先固定分组，再查看开发组的错例。UAT 中 208 条属于开发组，另 377 条在本轮判据冻结后复核。Checks 的 72 条不用于改写判据。分组算法见[评测说明](../../evaluation/README.md)。历史项目已使用 UAT，本轮分组只能隔离此次修改，不能当作全新盲测。
 

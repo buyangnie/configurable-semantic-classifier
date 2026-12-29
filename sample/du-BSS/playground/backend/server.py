@@ -91,7 +91,7 @@ def make_server(app: Playground, port: int = 8765, *, demo=None):
                 if not 0 < size <= MAX_BODY:
                     return self.error(413, "请输入一条简短的消息。")
                 body = json.loads(self.rfile.read(size))
-                if not isinstance(body, dict) or set(body) != {"text"}:
+                if not isinstance(body, dict) or set(body) not in ({"text"}, {"text", "model"}):
                     return self.error(400, "仅支持单条 text 输入。")
                 if isinstance(body["text"], str):
                     body["text"].encode("utf-8")
@@ -102,7 +102,7 @@ def make_server(app: Playground, port: int = 8765, *, demo=None):
             if not busy.acquire(blocking=False):
                 return self.error(429, "还有一次分类正在运行，请稍后再试。")
             try:
-                result = app.classify(body["text"])
+                result = app.classify(**body)
             except ValueError as exc:
                 return self.error(400, str(exc))
             except DecisionError:
