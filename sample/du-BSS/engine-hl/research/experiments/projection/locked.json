@@ -1,0 +1,80 @@
+{
+  "timestamp": "2026-12-31T02:10:05.354541+00:00",
+  "identity": {
+    "files": {
+      "ceiling.py": "95b2538530d5a5119a9df9c35c8fec5b114a84e0a3fa2788b08f70e827195a16",
+      "compile_weights.py": "780fbe8ce1defd3c508c66b2236c13f819209372af585c73ce73786a2dbaf5f5",
+      "design.py": "3f06098c72a57548e95f416c9f204ddb2e6215de7a6727e68acb630500f4bb59",
+      "linear.py": "59752b37135c100d001b421eb0a6c093381d0738c8f8db5db23ef1b2aa9b7aba",
+      "numeric.py": "6193fc28cb7bff9c968a7a4958c32336c54d8b48267f584e24f0391211303926",
+      "prepare.py": "052c0e408b084e6ad69e591d97cb3bfd0f85809a8316671e9f96c3fcc1f88b23",
+      "selection.py": "48efc6cad679a053e7e9a6bcda6fbccf99f1b2c266311aef0c4bee4664cd97f4"
+    },
+    "second": "af548a89d92110b13a2975dd42dd5af5e4a0901006599736d77f4448adddd6d1",
+    "study": "54c0576eb0725cb8a788592f5ced6e74ff08899b0d14452fe52e80d4d00d5c3e",
+    "features": "c4b334d9ba95e38f6860f20c0ef2302f521d0b97269b044c94768b5ac63cfd00",
+    "weights": "cd1856bd7d8d98960f2d13793708a18fa573d7afc652e79ec3a64f7952d3abe7",
+    "vocabulary": "0dabd6cd8405847e7e32515edf52a0516c73e1ee34cdb7624e8c8336eb879ce2",
+    "best": {
+      "recipe": "tags",
+      "penalty": 1.0,
+      "power": 0.25,
+      "include_pairs": false,
+      "mean_top1": 0.646378613905699,
+      "mean_macro_f1": 0.5855790703815555,
+      "selection_score": 0.6159788421436272,
+      "folds": {
+        "development": {
+          "formula": "tags",
+          "held": "development",
+          "extra_pairs": false,
+          "penalty": 1.0,
+          "class_power": 0.25,
+          "fit_n": 1493,
+          "n": 208,
+          "hits": [
+            147,
+            191,
+            196,
+            199
+          ],
+          "macro_f1": 0.6554492826410145
+        },
+        "previous": {
+          "formula": "tags",
+          "held": "previous",
+          "extra_pairs": false,
+          "penalty": 1.0,
+          "class_power": 0.25,
+          "fit_n": 534,
+          "n": 1161,
+          "hits": [
+            644,
+            909,
+            1001,
+            1090
+          ],
+          "macro_f1": 0.45957786895045527
+        },
+        "added": {
+          "formula": "tags",
+          "held": "added",
+          "extra_pairs": false,
+          "penalty": 1.0,
+          "class_power": 0.25,
+          "fit_n": 1362,
+          "n": 332,
+          "hits": [
+            225,
+            299,
+            314,
+            327
+          ],
+          "macro_f1": 0.6417100595531968
+        }
+      }
+    },
+    "max_primal_error": 9.157117286662242e-09,
+    "fit_n": 1701
+  }
+}

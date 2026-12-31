@@ -1,0 +1,8 @@
+# Frozen program and case fingerprints cover the exact file bytes.
+*.py text eol=lf
+*.json text eol=lf
+*.toml text eol=lf
+*.md text eol=lf
+*.tsv text eol=lf
+*.html text eol=lf
+reports/*-pairs.csv -text whitespace=cr-at-eol

@@ -1,0 +1,106 @@
+{
+  "fresh": {
+    "score": {
+      "total": 432,
+      "missing": 0,
+      "hits": {
+        "1": 312,
+        "3": 401,
+        "5": 412,
+        "10": 424
+      },
+      "macro_f1": 0.699316062005468,
+      "classes": 90
+    },
+    "oracle_hits": {
+      "primary+semantic": 347,
+      "semantic+projection": 382,
+      "primary+semantic+projection": 385
+    },
+    "unique_hits": 38,
+    "time": {
+      "mean_ms": 0.3903657291666666,
+      "p50_ms": 0.380334,
+      "p95_ms": 0.553458,
+      "p99_ms": 0.623834,
+      "max_ms": 0.689709,
+      "serial_per_s": 2561.7002858697415
+    }
+  },
+  "uat": {
+    "score": {
+      "total": 585,
+      "missing": 0,
+      "hits": {
+        "1": 436,
+        "3": 533,
+        "5": 554,
+        "10": 563
+      },
+      "macro_f1": 0.7151987644400768,
+      "classes": 87
+    },
+    "oracle_hits": {
+      "primary+semantic": 515,
+      "semantic+projection": 538,
+      "primary+semantic+projection": 538
+    },
+    "unique_hits": 23,
+    "time": {
+      "mean_ms": 0.30543261880341877,
+      "p50_ms": 0.279166,
+      "p95_ms": 0.532833,
+      "p99_ms": 0.657958,
+      "max_ms": 0.815583,
+      "serial_per_s": 3274.04454677323
+    }
+  },
+  "reserved": {
+    "score": {
+      "total": 377,
+      "missing": 0,
+      "hits": {
+        "1": 255,
+        "3": 328,
+        "5": 347,
+        "10": 355
+      },
+      "macro_f1": 0.6559008465372895,
+      "classes": 79
+    },
+    "oracle_hits": {
+      "primary+semantic": 307,
+      "semantic+projection": 330,
+      "primary+semantic+projection": 330
+    },
+    "unique_hits": 23
+  },
+  "checks": {
+    "score": {
+      "total": 72,
+      "missing": 0,
+      "hits": {
+        "1": 47,
+        "3": 59,
+        "5": 64,
+        "10": 68
+      },
+      "macro_f1": 0.6549572378840671,
+      "classes": 41
+    },
+    "oracle_hits": {
+      "primary+semantic": 52,
+      "semantic+projection": 60,
+      "primary+semantic+projection": 61
+    },
+    "unique_hits": 9,
+    "time": {
+      "mean_ms": 0.3512118888888889,
+      "p50_ms": 0.350875,
+      "p95_ms": 0.495791,
+      "p99_ms": 0.552916,
+      "max_ms": 0.552916,
+      "serial_per_s": 2847.2840232249796
+    }
+  }
+}

@@ -1,0 +1,129 @@
+{
+  "probe": {
+    "base": {
+      "total": 100,
+      "classes": 44,
+      "missing": 0,
+      "hits": {
+        "1": 75,
+        "3": 95,
+        "5": 99,
+        "10": 100
+      },
+      "macro_f1": 0.7642746142746143
+    },
+    "new": {
+      "total": 100,
+      "classes": 44,
+      "missing": 0,
+      "hits": {
+        "1": 86,
+        "3": 97,
+        "5": 100,
+        "10": 100
+      },
+      "macro_f1": 0.8766483516483516
+    },
+    "safety_regression": 0,
+    "both_correct": 75,
+    "only_hl": 11,
+    "only_other": 0,
+    "neither": 14,
+    "groups": 27,
+    "top1_pp": 11.0,
+    "macro_f1_pp": 11.237373737373737,
+    "top1_ci95": [
+      5.319148936170213,
+      17.708333333333332
+    ],
+    "macro_f1_ci95": [
+      6.35374149659864,
+      20.067399267399267
+    ]
+  },
+  "development": {
+    "base": {
+      "total": 208,
+      "classes": 61,
+      "missing": 0,
+      "hits": {
+        "1": 208,
+        "3": 208,
+        "5": 208,
+        "10": 208
+      },
+      "macro_f1": 1.0
+    },
+    "new": {
+      "total": 208,
+      "classes": 61,
+      "missing": 0,
+      "hits": {
+        "1": 208,
+        "3": 208,
+        "5": 208,
+        "10": 208
+      },
+      "macro_f1": 1.0
+    },
+    "safety_regression": 0,
+    "both_correct": 208,
+    "only_hl": 0,
+    "only_other": 0,
+    "neither": 0,
+    "groups": 186,
+    "top1_pp": 0.0,
+    "macro_f1_pp": 0.0,
+    "top1_ci95": [
+      0.0,
+      0.0
+    ],
+    "macro_f1_ci95": [
+      0.0,
+      0.0
+    ]
+  },
+  "pairs": {
+    "base": {
+      "total": 468,
+      "classes": 19,
+      "missing": 0,
+      "hits": {
+        "1": 461,
+        "3": 468,
+        "5": 468,
+        "10": 468
+      },
+      "macro_f1": 0.9869888896126131
+    },
+    "new": {
+      "total": 468,
+      "classes": 19,
+      "missing": 0,
+      "hits": {
+        "1": 455,
+        "3": 468,
+        "5": 468,
+        "10": 468
+      },
+      "macro_f1": 0.9680681735173817
+    },
+    "safety_regression": 0,
+    "both_correct": 455,
+    "only_hl": 0,
+    "only_other": 6,
+    "neither": 7,
+    "groups": 434,
+    "top1_pp": -1.2820512820512822,
+    "macro_f1_pp": -1.892071609523133,
+    "top1_ci95": [
+      -2.4175824175824174,
+      -0.4192872117400419
+    ],
+    "macro_f1_ci95": [
+      -3.6897361206104664,
+      -0.5319671728340458
+    ]
+  },
+  "promote": true
+}

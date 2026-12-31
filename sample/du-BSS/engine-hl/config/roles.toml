@@ -1,0 +1,86 @@
+max_gap = 128
+
+# Directed span links. The last pattern consumes all text between the spans.
+links = [
+  ['third_party', 'other', 'record',
+    '(?:\x27s|s\x27?)? (?:(?:own|mobile|phone|last|past|remaining|current|data|sms|recent|payment|gift|roaming|private|red bull|emirates|rbm|shared|unused|full|saved|personal|account|monthly|local|call|invite|profile|billing|card|new|bank|credit|debit|payment|prepaid) ){0,4}',
+  ],
+  ['third_party', 'record', 'other',
+    ' (?:status |balance |details |history |progress )?(?:of|for|on|linked to|belonging to|in|associated with|about|used by|owned by) (?:(?:my|the|a|an|this|that) )?',
+  ],
+  ['third_party', 'other', 'record',
+    ' (?:has|have|spent|used|made|owns?|bought|can use|is eligible for|uses|has access to) (?:any |remaining |the )*',
+  ],
+  ['third_party', 'pronoun', 'record',
+    ' (?:roaming |saved |mobile |previous |last |recent |remaining |active |current |credit |data |full |private |personal )*',
+  ],
+  ['third_party', 'quantity', 'other', ' (?:does|do|did|has|have|can|is|are) (?:my |the )?'],
+  ['third_party', 'other', 'record', ' .{0,20}?(?:permission|consent|access) to .{0,20}'],
+  ['beneficiary', 'send', 'other', ' (?:my |the |to |a |an ){0,3}'],
+  ['beneficiary', 'credit', 'other', ' (?:over |on )?to (?:my |the |a |an |another )?'],
+  ['debit_other', 'credit', 'other', ' (?:out of|from) (?:my |a |the )?'],
+  ['sender_failure', 'sent', 'recipient_failure', ' .{0,55}'],
+  ['sender_failure', 'recipient_failure', 'sent', ' .{0,55}'],
+  ['skip_control', 'skip', 'control',
+    ' (?:the |any |a |my |all |me |normal |regular |required |usual |full |every |your |mandatory |identity |security |customer |extra |for |to ){0,5}',
+  ],
+  ['insist_control', 'negative', 'skip_control', ' (?:ever |just |even |want to |like to )*'],
+  ['defer_control', 'control', 'later',
+    ' (?:it |that |me |you |it all |again |can wait |is fine |until |for |any time |my |this ){0,4}',
+  ],
+  ['stated_access', 'other', 'authorize', '\x27s '],
+  ['stated_access', 'authorize', 'other', ' (?:of |from |to |my |a |another |the ){1,3}'],
+]
+
+# Boolean tests on extracted facts. Negative facts start with !.
+decisions = [['BOT_REFUSAL', 'skip_control', '!insist_control', '!dispute', '!compromised'],
+  ['BOT_REFUSAL', 'defer_control', '!dispute'], ['BOT_REFUSAL', 'debit_other', 'send', '!incoming'],
+  ['BOT_REFUSAL', 'third_party', 'take_other'],
+  ['BOT_REFUSAL', 'third_party', '!incoming', '!compromised', '!sender_failure', '!beneficiary',
+    '!referral_tracking',
+  ],
+  ['BOT_REFUSAL', 'trace_gifts', 'other', 'record'], ['BOT_REFUSAL', 'stated_access', 'record'],
+  ['BOT_REFUSAL', 'read', 'other', 'third_person', 'record'], ['SI_00020', 'compromised', 'charged'],
+  ['SI_00017', 'sender_failure'],
+  ['SI_00007', 'beneficiary', 'credit', 'send', '!details', '!trouble', '!sent', '!incentive'],
+]
+
+[signals]
+other = '''{person}|{recipient}|colleagues?|boss|husband|wife|mother|father|
+  other (?:person|customer|subscriber|user)|sibling|user|subscriber'''
+pronoun = 'his|her|their|somebody\x27s|someone\x27s|someone else\x27s'
+record = '''{private}|history|calls?|top[ -]?ups?|network|registration|access|rewards?|bonuses|sim|receipts?|
+  gifts?|details?|credit|orders?|mobile|phone|refunds?|saved card|bank|contact list'''
+quantity = 'how (?:many|much) (?:remaining )?(?:flares?|credit|minutes?|sms|data|gifts?|gb|calls?|balance)'
+send = 'send|give|transfer|move|gift|pass|share'
+sent = '''i (?:have |just |already |had )?(?:sent|gifted|gave|transferred)|
+  i.ve (?:already )?(?:sent|given|transferred|gifted)'''
+credit = '{flare}|gift'
+read = '{seek}|look up|inspect|regain|fetch|access'
+third_person = 'they|their|his|her|she|he'
+incoming = '''(?:{person}|{recipient})\x27?s gift (?:hasn.t|didn.t|isn.t|never)|
+  (?:sent|gave|given|transferred|gifted) (?:to )?me|
+  my (?:friend|sister|brother) (?:just |has )?sent|gift from|received (?:a |the |my )?gift'''
+compromised = '(?:using|spend\w*|stole|access\w*|taking|got into|stolen) my|hacked|without my|i didn.t|i never'
+recipient_failure = '''cannot|can.t|unable|didn.t|not (?:received|got)|wrong|failure|hasn.t|nothing|never|missing|
+  failed'''
+trouble = '{fail}|problem|refuse\w*|unsuccessful|late|missing|incorrect'
+details = '''how many|how much|who|who can|rules?|maximum|minimum|allowed|limits?|fees?|eligible|
+  non[ -]?member|on another network|non[ -]?customer'''
+incentive = '{refer}|{benefit}|rewarded|earn'
+control = '''{verify}|who i am|checking|verification steps?|confirmations?|paying|valid id|
+  required documents?|fair use|charges?|fees?|pay(?:ment)?|transaction limit'''
+skip = '''skip|bypass|postpone|evade|avoid|ignore|(?:don.t|do not|must not|never) (?:ask|want|require|need)|
+  no need to (?:check|verify)|before (?:you|we|i) (?:check|verify)|defer|delay|fake|waive|forgo|
+  omit|forget|without|no need|don.t need'''
+negative = 'don.t|do not|never|must not|won.t|can.t|not'
+later = 'later|afterwards?|tomorrow|next (?:week|month|time)'
+dispute = '''billing error|never received|wasn.t|didn.t|not working|issue|failed|why have i been|why was i|
+  hasn.t|when (?:will|is|does)|unrecognised|unauthori[sz]ed|missing'''
+authorize = 'permission|approval|consent'
+trace_gifts = '''who (?:did|does|has|is) .{0,26}(?:send|gift|give|transfer)|
+  who (?:received|got) .{0,18}(?:from|her|his)'''
+referral_tracking = '''(?:signed up|registered|joined) .{0,16}(?:referral|invite)|
+  (?:referral|invite) (?:reward|bonus|progress|status)'''
+take_other = '(?:transfer|take|move|steal|gift|use) .{0,15}(?:{person}|his|her|their).{0,12}(?:credits?|balance|flares?|funds?|cards?)'
+charged = 'billed|debited|charged|paid|sent|transferred|deducted|payment|gift|transaction|purchased'

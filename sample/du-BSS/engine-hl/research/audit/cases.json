@@ -1,0 +1,23 @@
+{
+  "frozen_utc": "2026-12-31T01:54:47.149504+00:00",
+  "identity": {
+    "release": "2026-12-31T01:50:15.385597+00:00",
+    "counts": {
+      "expression": 224,
+      "composition": 64,
+      "dialogue": 64,
+      "counterfactual": 80
+    },
+    "size": 432,
+    "codes": 90,
+    "groups": 182,
+    "cases": "3945476e68143a9351fbd6f0f2f874b55303ddd4689d98e65c0096514cc3ef4b",
+    "files": {
+      "expression.tsv": "adbcd936d4242d9bc5d3eb9de03c14808f560e1bf7bd65688ad156082431ed29",
+      "composition.tsv": "ebaf355eb644da678777eb272853aad1bcdd1a12534a25a6339dfe504376560d",
+      "dialogue.tsv": "e8b81e4b115cc9f41c73c845ccb1ff707ea35577814e9d0cb447d6463ecf0efd",
+      "counterfactual.tsv": "0a28173a5a6487fda9451de3cb5b20cbcf11f7be7d2f6afac6392e23b9376576",
+      "cases.py": "94ac1a7caeea467c0108d6d8a599713b4976e793b6e4938e146c879398eda111"
+    }
+  }
+}

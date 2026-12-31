@@ -1,0 +1,116 @@
+{
+  "groups": {
+    "calibration": {
+      "id": "32cb6c30c90518a4b406e803237107914fe11b23c500e55a3073e638811c5c11",
+      "size": 300,
+      "vs_ranker": {
+        "fixed": 49
+      },
+      "vs_flat": {
+        "fixed": 8,
+        "swapped": 1
+      },
+      "ranker": {
+        "hits": 238,
+        "macro": 0.7635149911816579
+      },
+      "flat": {
+        "hits": 279,
+        "macro": 0.9208359788359788
+      },
+      "bound": {
+        "hits": 287,
+        "macro": 0.9562918220233656
+      }
+    },
+    "development": {
+      "id": "1ce651376a122a28b140edf991527c0fae27eb785a064e3fc94c3f728f88dec1",
+      "size": 208,
+      "vs_ranker": {},
+      "vs_flat": {
+        "fixed": 1
+      },
+      "ranker": {
+        "hits": 208,
+        "macro": 1.0
+      },
+      "flat": {
+        "hits": 207,
+        "macro": 0.980327868852459
+      },
+      "bound": {
+        "hits": 208,
+        "macro": 1.0
+      }
+    },
+    "pairs": {
+      "id": "d10b24a0085877065024c593ed2e36c62866406e7ea40f1903be96fd06e7031b",
+      "size": 468,
+      "vs_ranker": {},
+      "vs_flat": {
+        "fixed": 24
+      },
+      "ranker": {
+        "hits": 461,
+        "macro": 0.9869888896126131
+      },
+      "flat": {
+        "hits": 437,
+        "macro": 0.926696581562647
+      },
+      "bound": {
+        "hits": 461,
+        "macro": 0.9869888896126131
+      }
+    },
+    "previous": {
+      "id": "4ffad7a2f5a193d8fcad4f581b606c7c8d2aa0ef91673fc775d3651ffba0f6e9",
+      "size": 1161,
+      "vs_ranker": {},
+      "vs_flat": {
+        "fixed": 3
+      },
+      "ranker": {
+        "hits": 1161,
+        "macro": 1.0
+      },
+      "flat": {
+        "hits": 1158,
+        "macro": 0.9968058184581358
+      },
+      "bound": {
+        "hits": 1161,
+        "macro": 1.0
+      }
+    },
+    "supplement": {
+      "id": "946678529b73ea7fbd5a752378b87ca3466fb0992257437e1228f23d10f4ca81",
+      "size": 332,
+      "vs_ranker": {
+        "fixed": 2,
+        "swapped": 1
+      },
+      "vs_flat": {},
+      "ranker": {
+        "hits": 316,
+        "macro": 0.9559207386658367
+      },
+      "flat": {
+        "hits": 318,
+        "macro": 0.96593837535014
+      },
+      "bound": {
+        "hits": 318,
+        "macro": 0.96593837535014
+      }
+    }
+  },
+  "requirements": {
+    "calibration_accuracy": true,
+    "calibration_macro": true,
+    "development": true,
+    "pairs": true,
+    "remaining": true
+  },
+  "advanced": true
+}

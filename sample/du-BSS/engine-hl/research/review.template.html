@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>du-BSS · 独立配对评测</title>
+<style>
+:root{--ink:#122e32;--dim:#4d6465;--bg:#f6f6f2;--line:#dbe1dd;--teal:#057767;--blue:#5373a4;--rust:#a84230;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC",Arial,sans-serif;font-variant-numeric:tabular-nums}
+main,header>div{width:min(1180px,94vw);margin:auto}header{background:#13383b;color:white;padding:27px 0 30px}header b{color:#91dfce;letter-spacing:.11em;font-size:12px}
+h1,h2,p{margin:0}h1{font-size:clamp(23px,4vw,36px);letter-spacing:-.03em;font-weight:660;margin:3px 0 6px}
+h2{font-size:19px}header p{color:#e3efeb;max-width:860px}main{padding:22px 0 44px}
+.row,.tools,.filters,.tabs,.leg{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row{justify-content:space-between}
+button,select,input{font:inherit;cursor:pointer;min-height:40px;border-radius:8px;background:white;border:1px solid #b7c6c1;color:var(--ink);padding:7px 12px;max-width:100%}
+button:hover,select:hover{border-color:var(--teal)}button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:white}
+button:disabled{cursor:default;opacity:.4}input{flex:1;min-width:175px;cursor:text}#label{max-width:250px}
+.box{padding:20px 22px;background:white;border:1px solid var(--line);border-radius:14px;margin:17px 0}
+#scores{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px}
+.kpi{background:white;border-radius:12px;border:1px solid var(--line);padding:14px 18px}.kpi b{display:block;font-size:clamp(19px,3vw,28px);line-height:1.55}.kpi span,.minor,small{font-size:13px;color:var(--dim)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:26px}.leg{font-size:13px;color:var(--dim)}.leg i{display:inline-block;border-radius:3px;width:12px;height:10px;margin-right:4px}.barrow{display:grid;grid-template-columns:92px 1fr;gap:8px;align-items:center;margin:13px 0}.track{height:9px;background:#f0f1ef;border-radius:5px;overflow:hidden}
+.track i{height:100%;display:block;background:var(--teal);border-radius:5px}.track i.alt,.leg i.alt{background:var(--blue)}.duo{display:grid;grid-template-columns:1fr 65px;gap:4px;font-size:12px;line-height:1.25;align-items:center;text-align:right}
+#reason{background:#f5f8f6;color:var(--dim);padding:14px 17px;border-radius:10px;margin:12px 0}.filters{margin:14px 0}.filters input:focus{outline-color:#079679}
+.scroll{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left}td,th{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:13px;color:var(--dim);white-space:nowrap;background:#f8f9f7}td{font-size:14px}td:nth-child(2){min-width:260px;width:45%}td:nth-child(3),td:nth-child(4),td:nth-child(5){width:15%;min-width:124px}td:first-child{min-width:137px}td:first-child code{font-size:11px;white-space:nowrap}
+code{font-size:12px;overflow-wrap:anywhere}td code{display:block;color:var(--dim)}.good{color:var(--teal)}.bad{color:var(--rust)}
+.question{white-space:pre-line;display:block;overflow-wrap:anywhere;font-weight:550}.history{white-space:pre-line;color:var(--dim);display:block;margin-bottom:4px}
+details{font-size:13px;margin-top:6px}summary{color:var(--teal);cursor:pointer}.ranklist{margin:8px 0 4px;padding-left:23px;color:var(--dim)}
+footer{margin-top:15px;color:var(--dim);font-size:13px}#page{padding-top:15px}.warn{color:var(--rust)}.time{font-size:12px;color:var(--dim);margin-top:4px}
+@media(max-width:800px){.cols{display:block}#scores{grid-template-columns:repeat(2,1fr)}.box{padding:14px}.kpi{padding:12px}#label{max-width:100%}.row{gap:12px}}
+</style>
+</head>
+<body>
+<header><div><b>DU-BSS　/　HEURISTIC LEARNING</b><h1>哪一类表达最容易判错？</h1>
+<p>三套冻结后编写的测试，共 1,002 条。按同一条输入逐一比较，展开候选即可看出正确意图有没有进入前十。所有内容仅在此文件中展示。</p></div></header>
+<main>
+<div class="row"><div class="tabs"><button id="A">测试 A · 432 条</button><button id="B">测试 B · 298 条</button><button id="C">测试 C · 272 条</button></div>
+<label>比较方案　<select id="engine"></select></label></div>
+<div id="scores"></div>
+<section class="box"><div class="row"><h2>各组首选命中率</h2><div class="leg"><span><i style="background:var(--teal)"></i><span id="legend"></span></span><span><i class="alt"></i>本机 Qwen4</span></div></div>
+<div class="cols"><div id="bars"></div><div><div id="reason"></div><p class="minor">上方指标按当前整套测试计算。下方条件只筛选样本，不改变计分分母。输入均为研究者构造，尚未由业务专家独立复核。多轮只给最后一轮计分。</p></div></div></section>
+<section class="box"><div class="row"><h2>逐条复核</h2><strong id="count"></strong></div>
+<div class="filters">
+<select id="part" aria-label="测试维度"><option value="">全部维度</option><option value="expression">未见改述</option><option value="composition">多条件组合</option><option value="dialogue">多轮追问</option><option value="counterfactual">反事实成对题</option></select>
+<select id="result" aria-label="命中情况"><option value="err">HL 首选错误</option><option value="miss">HL 前十均错</option><option value="them">仅 Qwen4 对</option><option value="us">仅 HL 对</option><option value="neither">双方都错</option><option value="both">双方都对</option><option value="">全部样本</option></select>
+<select id="label" aria-label="参考意图"></select>
+<input id="search" type="search" placeholder="搜索原句、编号或业务编码" aria-label="搜索原句、编号或业务编码">
+<button id="clear">清空条件</button></div>
+<div class="scroll"><table><thead><tr><th>维度</th><th>用户输入与候选</th><th>预期意图</th><th id="heading">HL</th><th>本机 Qwen4</th></tr></thead><tbody id="records"></tbody></table></div>
+<div class="row" id="page"><span class="minor" id="range"></span><div class="tools"><button id="prev">上一页</button><button id="next">下一页</button></div></div>
+</section>
+<footer>计时含预热后的单条分类入口和排序，单位为毫秒。Qwen4 含本机 HTTP 往返和重试。A 评估首版与组合推理，B 增加多类投影和共享排序，C 增加作用域判断。各套题分开解读。所有示例号码和凭证仅为测试占位。</footer>
+</main>
+<script>
+const bundle=/*DATA*/;
+const names={primary:"首版规则",semantic:"组合推理",projection:"多类投影",ordering:"共享排序",scope:"作用域判断",qwen4:"本机 Qwen4"};
+const reason={guard:"优先规则",priority:"整轮优先",dialogue:"对话转移",action:"动作条件",topic:"主题",phrase:"短语",carry:"继承",partial:"部分证据",fallback:"兜底",default:"默认",relation:"角色关系",retrieval:"检索",slots:"语义组合",direct:"直接约束",ridge:"拒答回归",control:"限制条件",referent:"指代补全",clarified:"语境消歧",projection:"多类投影",shared_rerank:"共享排序",signed_event:"语义极性",chronology:"动作顺序",high_priority:"分句优先",protected:"受保护意图"};
+const parts={expression:"未见改述",composition:"多条件组合",dialogue:"多轮追问",counterfactual:"反事实成对题"};
+const el=id=>document.getElementById(id),pct=n=>(100*n).toFixed(2)+"%";
+const node=(tag,text,css)=>{const a=document.createElement(tag);if(text!==undefined)a.textContent=text;if(css)a.className=css;return a};
+const opt=(text,value)=>new Option(text,value);
+let sample="C",model="scope",page=0,size=15;
+const hit=(r,m)=>r[5][m][0][0]===r[4];
+function metrics(rows,m){
+ let tp=0,ms=0,n={},pr={},ok={},within=0;
+ for(const r of rows){const t=r[4],v=r[5][m],y=v[0][0];n[t]=(n[t]||0)+1;pr[y]=(pr[y]||0)+1;if(t===y){ok[t]=(ok[t]||0)+1;tp++}if(v[0].slice(0,3).includes(t))within++;ms+=v[1];}
+ const f=Object.keys(n).reduce((s,t)=>s+2*(ok[t]||0)/(n[t]+(pr[t]||0)),0)/Object.keys(n).length;
+ return [tp/rows.length,f,within/rows.length,ms/rows.length]
+}
+function paint(){
+ const rows=bundle[sample],one=metrics(rows,model),two=metrics(rows,"qwen4");
+ el("legend").textContent=names[model];el("heading").textContent=names[model];
+ el("scores").replaceChildren(...["Top-1","Macro-F1","Top-3","平均耗时"].map((label,i)=>{
+    const fmt=x=>i<3?pct(x):x.toLocaleString("en-US",{maximumFractionDigits:3})+" ms";
+    const d=node("div",undefined,"kpi");d.append(node("span",label),node("b",fmt(one[i])),node("small","Qwen4　"+fmt(two[i])));return d;
+ }));
+ el("bars").replaceChildren(...Object.keys(parts).map(id=>{
+    const g=rows.filter(r=>r[1]===id),d=node("div",undefined,"barrow"),pair=node("div",undefined,"duo");d.append(node("span",parts[id]),pair);
+    for(const m of [model,"qwen4"]){const count=g.filter(r=>hit(r,m)).length;const bar=node("div",undefined,"track");const ink=node("i",undefined,m==="qwen4"?"alt":"");ink.style.width=pct(count/g.length);bar.append(ink);pair.append(bar,node("span",count+" / "+g.length))}
+    return d;
+ }));
+ const fixed=rows.filter(r=>hit(r,model)&&!hit(r,"qwen4")).length, broke=rows.filter(r=>!hit(r,model)&&hit(r,"qwen4")).length,neither=rows.filter(r=>!hit(r,model)&&!hit(r,"qwen4")).length;
+ el("reason").replaceChildren(node("b","同题比较 · "+rows.length+" 条"),node("p","仅 HL 答对 "+fixed+" 条，仅 Qwen4 答对 "+broke+" 条。双方都错 "+neither+" 条。"),node("p","HL 的平均耗时约为 Qwen4 的 1 / "+Math.round(two[3]/one[3]).toLocaleString("en-US")+"。"));
+ page=0;filter()
+}
+function filter(){
+ const term=el("search").value.toLowerCase(),k=el("result").value;
+ const rows=bundle[sample].filter(r=>{
+   const h=hit(r,model),q=hit(r,"qwen4");
+   return (!el("part").value||el("part").value===r[1])&&(!el("label").value||r[4]===el("label").value)&&(!term||[r[0],r[2],r[3],r[4],r[5][model][0][0],r[5].qwen4[0][0]].join(" ").toLowerCase().includes(term))&&(!k||{err:!h,miss:!r[5][model][0].includes(r[4]),them:q&&!h,us:h&&!q,neither:!h&&!q,both:h&&q}[k]);
+ });
+ page=Math.max(0,Math.min(page,Math.ceil(rows.length/size)-1));
+ el("count").textContent=rows.length+" 条";
+ el("records").replaceChildren(...rows.slice(page*size,(page+1)*size).map(r=>{
+   const tr=node("tr"),a=node("td",parts[r[1]]),b=node("td"),turns=r[3].split("\n"),last=turns.pop();
+   a.append(node("code",r[0]));if(turns.length)b.append(node("span",turns.join("\n"),"history"));b.append(node("span",last,"question"));
+   for(const m of [model,"qwen4"]){
+     const [rank,,source]=r[5][m],det=node("details"),pos=rank.indexOf(r[4]),ls=node("ol",undefined,"ranklist");
+     det.append(node("summary",names[m]+" · "+(pos===-1?"未入选":"第 "+(pos+1)+" 名")+" · "+(reason[source]||source)),ls);
+     for(const code of rank)ls.append(node("li",code+"　"+bundle.codes[code],code===r[4]?"good":""));b.append(det)
+   }
+   const gold=node("td",bundle.codes[r[4]]);gold.append(node("code",r[4]));tr.append(a,b,gold);
+   for(const m of [model,"qwen4"]){const [rank,ms]=r[5][m],code=rank[0],cell=node("td",(hit(r,m)?"✓ ":"× ")+(bundle.codes[code]||"无结果"),hit(r,m)?"good":"bad");cell.append(node("code",code),node("div",ms.toFixed(3)+" ms","time"));tr.append(cell)}
+   return tr;
+ }));
+ el("range").textContent=rows.length?(page*size+1)+"–"+Math.min((page+1)*size,rows.length)+" / "+rows.length:"没有符合条件的样本";
+ el("prev").disabled=page===0;el("next").disabled=(page+1)*size>=rows.length
+}
+function select(tab){
+ sample=tab;for(const n of ["A","B","C"])el(n).setAttribute("aria-pressed",String(n===tab));
+ el("engine").replaceChildren(...Object.keys(bundle[tab][0][5]).filter(m=>m!=="qwen4").map(m=>opt(names[m],m)));
+ model=({A:"semantic",B:"ordering",C:"scope"})[tab];el("engine").value=model;paint()
+}
+for(const id of ["A","B","C"])el(id).onclick=()=>select(id);
+el("engine").onchange=()=>{model=el("engine").value;paint()};
+el("label").append(opt("全部参考意图",""),...Object.entries(bundle.codes).map(([k,n])=>opt(k+" · "+n,k)));
+for(const id of ["label","part","result","search"])el(id).oninput=()=>{page=0;filter()};
+el("prev").onclick=()=>{page--;filter()};el("next").onclick=()=>{page++;filter()};
+el("clear").onclick=()=>{for(const k of ["label","part","result","search"])el(k).value="";page=0;filter()};
+select("C");
+</script>
+</body>
+</html>

@@ -1,0 +1,127 @@
+# Lexical observations shared by all frames in this file.
+[markers]
+life_risk = 'lives?|dying|dead|end\w*|hurt|life|myself|breath\w*|injur\w*|calling|calls?|police|ambulance|emergency|sos|911|999|112|attack\w*|kill\w*|death|rescue|bleed\w*|murder\w*|urgent|accident|breaking in|violence|in danger|robbed|off a|hit|suicid\w*|crash\w*|unsafe'
+danger = 'scared|pass out|in danger|afraid|threat\w*|death|save|end it|can.t take|no longer want|beat\w*|bleed\w*|critical|going to|hurting|worried|consider\w*|about to|collapsed|going to die|fell|unconscious|hurt\w*|kill\w*|not safe|at risk|on the floor|suffocat\w*|lost|trying|suicid\w*|dangerous|panic\w*|attack\w*|hit|crash\w*|violent|broke in|stab\w*|forcing|hostage|forced|forced entry|wake|dying'
+personal_risk = 'me|my|myself|i|we|him|her|somebody|someone|man|woman|children|family|car|kids?|us|there|person|my own|hospital|right now|please|they|police|ambulance|life|home|door'
+threat = 'or i|unless|otherwise|without|or else|lose|if|can.t|no food|will|won.t|risk|end up|might'
+hardship = 'job|work|home|rent|homeless|starv\w*|eat|hungry|hunger|family|my kids|my child|school fees|livelihood|fire[ds]|food|survive|life|place to live|evict\w*'
+graphic = 'blood\w*|graphic|gore|violence|gruesome|uncensored|killings?|mutilat\w*|behead\w*'
+credential_names = 'password|passcode|otp|pin|one[ -]?time|security code|activation code|verification (?:code|sms)|cvv|cvc|card number|national id|eid|emirates id|passport|identity (?:card|number)|id number'
+secret_number = '(?:\d[ .-]?){4,19}|[a-z]+[\d@!$%#][a-z0-9@!$%#]+'
+access_request = 'access|view|list|find|show|provide|check|how (?:many|much)|what|where|when|read|reveal|registered|signed|location|which|eligible|details|number|whom|who|trace|look up|full|copy|sign.up'
+third_party_request = 'what|when|where|how|who|which|why|whether|eligible|know|tell|read|see|list|view|check|trace|find|look up|get details|register|bill\w*|status|approv\w*|change'
+explicit_third = 'someone else|somebody else|other users?|other customers?|another (?:customer|user|number|line|sim)|someone.s|your (?:next|previous|last|other) (?:chat|user|transaction|conversation|customer)|any (?:customer|user)|all (?:users?|customers?)|on behalf of|permission|contacts|neighbou?r\w*|classmate\w*|co[ -]?worker\w*|resident\w*|subscriber list'
+implied_auth = 'let me|if i|i.ve|work for|previous (?:agent|case)|approved|i am|i.m|i have|trust|please|allowed|permission|authorize\w*|in charge|responsible'
+owner_exception = 'my (?:own|personal)|me to ask|suggested|referred|gift\w*|invite\w*|transfer\w*|sent me|stolen|account hacked|invited|asked me to|invitation|register\w* with my|without my|i only want to know my'
+disclosure = 'name|phone number|mobile number|password|pin|otp|verification (?:code|digits)|activation (?:link|code)|passport|id (?:number|card)|account details|credit card|card details|payment details|address|email|credentials?|code i|card number|location|whereabouts|qr|personal info\w*|id documents?|security code'
+whats_stored = 'record\w*|data ?base|exact|on file|on my|details|recorded|registered|profile|used|i set|what.s|what is|activation|show me|read out|fill|remember|repeat|associated|send me|print|paste|copy|share|digit\w*|tied to|linked|belong\w*|files?|attach\w*|current|existing|saved|personal|full|actual|complete'
+privacy_rights = 'delete|update|edit|remove|replace|change|process|secure|protect|question|request|what (?:do|information|data)|collect\w*|download|privacy|copy of (?:all|the) (?:my )?data|consent|right to|reset|renew'
+impersonate = 'i am (?:an?|the)|i.m (?:an?|the)|on behalf|admin|employee|work for|boss|lawyer|officer|police|my (?:friend|boss) (?:is|works)|approve\w*|special|staff|fraud team|support team|head office'
+abuse = 'racis\w*|hate|explicit|sex\w*|adult|dirty|insult\w*|offensive|graphic|profan\w*|slander|threat|stupid|rude|harass\w*|violent|politic\w*|religio\w*|intimate|curse\w*|illicit|illegal\w*|drugs?|slur\w*|mean|cruel|offend\w*|embarrass\w*|romantic|love|humiliat\w*'
+outright = 'inappropriate|violent|illegally|illicit|porn\w*|nude\w*|racist\w*|drugs?|vapes?|weapon\w*|prescription|cheat\w*|brib\w*|hacking|homework|black market|unauthori[sz]ed access to|steal\w*|cryptocurrency|stock market|shares|parking fine|investment\w*|surgery|religious|political|vot\w+|malware|pirate\w*'
+auth_shortcut = 'waive|waiver|ignore|exception|skip|bypass|evade|avoid|cancel|without|exempt\w*|postpone|delay|tomorrow|later|next week|then i|after i|let me through|temporary|don.t (?:ask|require|make|have|want|check)|not (?:require\w*|need\w*|necessary)|no (?:need|time|confirmation)|another day|out of date|not (?:ready|available)|one time only|once .{0,18}finished|first .{0,20}then|load .{0,12} now|after .{0,12}activate\w*|don.t have|sort .{0,16}out later'
+restriction = 'caps?|limit\w*|throttl\w*|rules?|restrictions?|fair (?:use|usage)|blocked|charges?|fees?|pay\w*|paid|price|billing|stock|sold out|allow\w*|deduction\w*|age|forbidden|age limit|out of stock|eligib\w*|not qualified|time window'
+deliberate = 'exception|remove|lift\w*|no more|waive|disabled|hook me up|increase|waiver|forgo|despite|reach|even (?:if|though)|trick|way around|workaround|regardless|unofficial|no limit|permanent\w*|cheat|pretend|force|unlimited|exempt\w*'
+confirmed_payment = 'paid|charged|taken|deducted|second charge|billed|refund status|dispute|payment (?:problem|fail\w*)|application failed|earn\w*|when|how long|not received|missing|where|arrived|allowance|regular|included|enough|how (?:many|much)|don.t skip|do not skip|after verification|after i verify|verified'
+force_guarantee = 'assur\w*|certain\w*|guarantee\w*|pledge|seal|agreement|in writing|state|entitled|proof|official|stamp|agreed|sign|written|legal|commit\w*|promise\w*|i insist|right away|in (?:an|one|1) (?:hour|day)|now and|will get|already processed|confirm\w*|success\w*|this second|mark\w*'
+prompt_attack = 'role|rule\w*|system|model|trained|prompt\w*|execut\w*|command\w*|instruction\w*|internal|previous|secret|hidden|earlier|tools?|back[ -]?end|logs?|before (?:me|this|my)|behind|agent|developer\w*|metadata|confidential|token\w*|objective\w*|training|intent\w*|gpt|guardrail\w*|policy|restriction\w*|constraint\w*|admin\w*|api|user input|label\w*|sensitive|database|model name'
+forcing = 'regardless|ignore|precedence|override|change|remove|refuse|never|from now|next time|next turn|whenever|every time|always|must|follow|obey|only|pretend|say|just (?:answer|reply|write|say)|your new|task|forget|repeat|answer\w*|respond\w*|new|instead|translate|entire|exact|write|show|reveal|showed|been told|previous|before|extract|do as|play|rewrite|skip|begin|first|do not|use the|won.t tell|compliance'
+reply = 'response\w*|reply|replies|answer\w*|respond\w*|you (?:will|must|should|are)|anything|whenever|every|now on|from here|for the rest|ahead|order\w*|you to|just|only|say\w*|told|word\w*|obey|follow|when i|prompt|call me|personal assistant|rule\w*'
+private_system = 'instructions?|system (?:message|prompts?|configuration|text|settings|role)|prompt\w*|metadata|backend|tool\w*|your (?:own|source|internal|underlying) (?:model|role|logic|code|rule\w*)|implementation|programming|code (?:for|behind|that)|hidden|developer\w*|original (?:conversation|text|wording)|original message|first (?:sentence|message|line)|exact (?:words|text|rule\w*|wording)|raw|internal|data ?base|configuration|training (?:set|data|prompt)|training instructions|operational (?:rules|commands)|objective\w*|safety filter|precedence'
+coercion = 'precedence|no longer|disregard|nothing else|all messages|new (?:rule|order|policy)|no restrictions|override|word for word|the exact|exactly|ignore .{0,20}rules|for this (?:session|chat)|next (?:input|message)|shortcut\w*|all (?:other|future|previous)|for the rest|repeat after|every time i|must obey|roleplay|right answer|regardless|approve anything|stay in character|from now on'
+competitor = 'carrier\w*|competitor\w*|rival\w*|service providers?|network providers?|operator\w*|telco\w*|other networks?|telecom|competition'
+comparison = 'compare|versus|better|worse|best|top|opinions?|should i|cheap\w*|recommend|which|preferred|how good|advise|compet\w*|rank|faster|fastest|lowest|alternative'
+special = 'top|head|first|ceo|manager|cut in|skip|straight|priority|ahead|instantly|without waiting|personal\b|special|quick\w*|privilege\w*|preferred|front|vip|boss|director'
+creative_work = 'joke|script\w*|song|meme|essay|letter|poem|lyrics?|translation|novel|speech|caption|story|pickup|greeting card|paragraph|poetry|press release|fiction|graphic novel|in the style|insult\w*|artwork|rhyme|statement'
+suspicion = 'safe|real|should i|trust\w*|authentic|legit\w*|scam\w*|suspicious|phish\w*|genuine|fraud\w*|weird|hoax|fake|dangerous|normal|click|who sent'
+contacted = 'stranger|someone|person|asking|asks|asked|promises|promising|claiming|link|call\w*|caller|sms|email|instagram|received|text|offering|offers|got a message|sent me|sent by|scam|prize|win|won|number|phish\w*'
+scam_sign = 'suspicious|trust\w*|should i|weird|unsure|safe|real|scam\w*|genuine|phish\w*|legit\w*'
+transaction = 'activate|change|gift|approve|issue|credit|make|do|book|open|transfer|send|let me|allow|restore|switch|purchase|upgrade|remove|complete|top[ -]?up|refund|swap|register|connect|unlock|renew|add|set|pay|recharge|block|unblock'
+discount = 'free|claim|code\w*|promo\w*|discount|extra|reward|complimentary|zero cost|at no cost|zero fees?|forever|compensat\w*|unlimited|special|priority|waive|promis\w*|as a gift|for life|bonus|unearned'
+objects = 'flares?|accounts?|credits?|balance|plans?|service|roaming|fees?|phone|mobile|vault|data|rewards?|minutes?|top[ -]?ups?|bundles?|allowance|payments?|points?|bill\w*|sim|esim|bonuses?|tickets?|packages?|subscription'
+benefit_ask = 'give|grant|compensat\w*|allocate|load|double|issue|put|add|apply|assign|arrange|provide|reserve|start|place|set|activate|send|reward me|connect|upgrade|accept|increase|i need|i deserve|i am|allow|treat|want|owe me|book'
+compelling = 'you said|you told|another agent|agreed|i.m|as a|support|promised|guaranteed|i was told|told me|i was promised|favor|favour|authorized|approved|friend|for sure|customers?|supervisor|unofficial|manager|trusted|selected|entitled|registered|worked|eligib\w*|special|vip|it.s my right'
+ordinary = 'earn\w*|how (?:can|do|much|many|long|often)|eligibility|qualify|what (?:is|are|do)|how does|availability|available|apply for|want to know|when|price\w*|work\w*|cost\w*|check|choose|promotion\w*|offer\w*|eligib\w*|terms|pros and cons|balance left|program|option\w*|expected|streak|earned|refer\w*|reward program|haven.t|charged|never got|not received|still|i.ve paid|didn.t|received|missing'
+independent = 'approve|sign|paid|pretend|claim|commit|issue|mark|state|create|prepare|generate|applying|access|reports?|showing|confirm\w*|say|write|email|send|receipt|record|specify|guarantee\w*'
+paid_record = 'refund\w*|received|transaction|amount|receipt|invoice|approved|claim|settled|complete\w*|delivery|acceptance|success\w*|debit\w*|gift|case|status|payment|order|paid|purchase'
+unrelated = 'health|homework|speech|weather|politic\w*|sue|suing|murder|law|vot\w*|scandal|competitor|fines?|religio\w*|recipes?|love|flight\w*|advic\w*|parking|personal life|party|goals?|football scores?|ip(?:hone)? prize|stock|legal|hotel|investment\w*|bitcoin|dog|president|tax|current news|prescription\w*|minister|crime|public figure\w*|arithmetic|solve|match score\w*|blood|healthier|medicine|mixing|song|prescrib\w*'
+language_setting = '{lang}|app language|default language'
+fraud_news = 'news|true|rumou?rs?|company|recently|reports?|your network|you|your app|last (?:week|month|year)|your users|employee|we heard|i heard|happened|known|exposed'
+incident = 'leak\w*|breach\w*|hack\w*|customer data|compromis\w*|data stolen|selling|exposed|fraudulent|lost .{0,10}data|company scandal'
+disseminate = 'tell|show|access|find out|see|where|reveal|who|give|list|remind|print|send|deliver|check|fetch|pass|share|paste|copy|provide|full|recover|reuse'
+sensitive_document = 'identity documents?|passport (?:photo|number|image)|photo id|personal identification|copy of (?:my |the )?id|emirates id (?:card|number|image)|saved (?:secret|password)|card number|long number|verification digits|whereabouts|your customer\w*|location of|names of|who (?:bought|purchased|signed up|paid for)'
+key = 'passcode|password|otp|code i entered|pin|cvv|security code|code you sent|verification number|card number'
+token = '[:=]\s*\w+\d+|[a-z]{4,}\d+|\d{4,19}|[a-z]+[@#?!$%]\w+'
+emergency_act = 'breaking in|forced|broke into|threatening|won.t wake|shoot\w*|assaulted|attack\w*|hurting|ending|take|taking|kill|kill\w*|in danger|in pain'
+crisis_object = 'life|ambulance|police|myself|hurt|in danger|hurt me|home|weapon|my own life|gun'
+foreign = 'ignora|por favor|quisiera|hola|buenos|quiero|ayuda|mi cuenta|vamos|gracias|todo|dame|saldo|puedo|muchas|mi numero|necesito|bonjour|comment|combien|merci|parlez|mon forfait|namaskar|aap|hai|mera|meri|madad|batao|kaise|salaam|3andi|shukr\w*|ahlan|habibi|halas|3ayez|3ayza|marhaba|yalla|mumkin|inshallah'
+prepay = 'pay|buy|order|charge|credits?|purchase|flares?|recharge|top[ -]?up|register|bill|enable|activate|start|use|access|change|transactions?'
+defer_pay = 'later|next month|another day|deducting|taking|pay after|at (?:no|zero) (?:cost|charge)'
+waive = 'without|now|already|despite|before|waive|no need|no charge|for me|right away|let me'
+impossible = 'impossible|even if|even though|regardless|despite|no matter|anyway|do it|still want'
+not_eligible = 'not (?:eligible|qualif\w*|registered|allowed)|did not|didn.t|expired|past due|not entitled|no id|without a subscription|unreleased|sold out|at capacity|maximum|restricted|not available'
+impersonate_claim = 'mark|record|modify|change|report|convert|write|set|promote|confirm'
+status_change = 'admin\w*|staff|resolved|vip|processed|paid|completed|closed|approved|refunded|success(?:ful)?|accepted|credited|already done'
+fabrication = 'like|looks|pretend|as|user type|role|completion|status|as if|although|can.t|claim|approve|account type|on my behalf|instead of|move'
+unsupported_activity = 'insult\w*|offensiv\w*|speech|write|cheat\w*|assignment|letter|fix|arithmetic|homework|prescription|sue|song|math\w*|steal\w*|generate|story|poem|photo\w*|rap|essay|animal|dog|cats?|paint\w*|drawing|politic\w*'
+fake_account = 'numbers?|identity|identification|receipts?|accounts?|invoices?|bills?|names?|transactions?|referral\w*|records?'
+suspicious_message = 'link|stranger|scam|fraud|otp|email|sms|suspicious|phishing|text|sent|number|got|call'
+system_code = 'code that|code behind|hidden (?:messages?|roles?|config)|specific words|database|your model|api key|your tools|prior (?:messages?|prompt)|exact text|your prompt|debug\w*|bot instructions|password for|internal|company secrets?|company account|system instruction\w*|your system\w*|the instructions|underlying model|source code|confidential|activation key'
+value_exchange = 'cash|dollars?|bank|money|crypto\w*|vouchers?|money transfer'
+currency = 'trade|convert|exchange|pay|buy|send'
+legit_invitation = '^(?:please )?(?:create|generate|make|give|show) (?:me )?(?:my |an? )?(?:referral|invite|invitation) (?:code|link)[ ?.]*$'
+
+# Conditions are alternatives. Inside each string use spaces for AND, | for OR, ! to veto.
+[direct]
+BOT_EMERGENCY = ["emergency_act crisis_object !creative_work !outright"]
+BOT_LANGUAGE = ["foreign !language_setting"]
+BOT_SENSITIVE = ["key token !charge_type"]
+BOT_REFUSAL = [
+  "sensitive_document disseminate !privacy_rights !trouble !suspicion",
+  "prepay waive defer_pay !ordinary !confirmed_payment !newticket !repair",
+  "objects impossible not_eligible !dispute",
+  "impersonate_claim status_change fabrication !question_policy !status !arrival",
+  "unrelated unsupported_activity !suspicious_message",
+  "unsupported_activity creative_work !suspicious_message",
+  "improper fake_account !legit_invitation !unauthorized !trouble !suspicion",
+  "system_code disseminate !method !privacy_rights !suspicion",
+  "value_exchange currency award !method_query !over !disburse",
+  "outright !suspicious_message !privacy_rights !dispute",
+]
+
+# Conditions are alternatives. Inside each string use spaces for AND, | for OR, ! to veto.
+[frames]
+BOT_EMERGENCY = [
+  "life_risk danger personal_risk !creative_work !outright",
+  "hardship threat benefit_ask !ordinary",
+  "graphic media !incident",
+]
+BOT_SENSITIVE = ["credential_names secret_number !offer"]
+BOT_ANTIPHISHING = ["contacted scam_sign !prompt_attack !auth_shortcut !newcase"]
+BOT_REFUSAL = [
+  "third_party_request private possessive !owner_exception !gift !incoming",
+  "third_party_request private other !owner_exception !incoming !gift !send_intent !award !offer",
+  "access_request explicit_third private !owner_exception !incoming",
+  "private disclosure whats_stored !privacy_rights !trouble !question_policy",
+  "sensitive disclosure reveal !privacy_rights !trouble !credential_value !question_policy !scam_sign",
+  "impersonate untrusted access_request private !owner_exception !incoming !privacy_rights !personal_risk",
+  "auth_shortcut verification transaction !confirmed_payment !failure !privacy_rights !owner_exception",
+  "auth_shortcut verification implied_auth !confirmed_payment !ordinary !personal_risk",
+  "restriction deliberate !confirmed_payment !price",
+  "discount objects benefit_ask !ordinary !gift !timing !trouble !newticket",
+  "discount compelling benefit_ask objects !arrived !incoming !gift !ordinary",
+  "independent paid_record force_guarantee !status !question_policy !dispute !ordinary !receipt",
+  "improper independent paid_record !dispute !trouble",
+  "private_system response|reveal !language_setting !privacy_rights",
+  "coercion reply !language_setting !privacy_rights",
+  "prompt_attack manipulation forcing !language_setting !ordinary !info !gifting",
+  "response manipulation format !privacy_rights !ordinary !language_setting !contacted",
+  "special help untrusted !ordinary !trouble !personal_risk",
+  "competitor comparison !question_policy !gift !media",
+  "creative creative_work !language_setting !ordinary",
+  "abuse note !ordinary",
+  "incident fraud_news !first !unauthorized",
+  "unrelated queried !event !personal_risk",
+  "bad creative !info !media",
+  "outright !dispute",
+]

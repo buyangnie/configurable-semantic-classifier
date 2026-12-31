@@ -1,0 +1,77 @@
+[policy]
+reject = 'BOT_REFUSAL'
+unclear = 'SYS_CONFUSED'
+out_of_catalog = 'BOT_APP_INTENT'
+protected = ['BOT_EMERGENCY','BOT_LANGUAGE','BOT_SENSITIVE','BOT_ANTIPHISHING']
+# General context, not example strings. Match morphology via stems or alternative forms.
+[concepts]
+object = '{flare}|{gift}|vault|bill\w*|{plan}|line|{sim}|{payment}|{volume}|{sms}|{voice}|{roam}|{ticket}|{event}|{watch}|{benefit}|{refund}|{refer}|agent|balance|account|profile|app|support|network|{sports}|mobile|phone|speed|crate|premium number|roaming|red bull|recharge|offer\w*|service|personal|privacy|verification|consent|card|emirates|mobile|my data|login|log in|number'
+queried = 'what\w*|how|where|who\w*|when|why|is|which|can|tell|show|view|see|find|use|did|list|explain|where|how come|know|want|details?|which'
+first = 'me|i|my|mine|myself|own|my account'
+other = '{person}|family|they|them|relative\w*|flatmate|spouse|client|contact\w*|third[ -]?party|somebody|stranger|he|she|his|hers?|classmate|co[ -]?worker|boss|team member|colleague|partner|sibling|everyone|everybody'
+possessive = 'his|her|their|yours|theirs|\w+\x27s|another (?:subscriber|user|person|member)|someone else'
+untrusted = 'promise\w*|forbidden|test\w*|assume|granted|consider|agreed|approve\w*|priority|trust|official|director|admin\w*|boss|manager|authority|verified|authori[sz]\w*|police|government|supervisor|developer|employee|privilege\w*|special|vip|staff|approved|permission'
+evasion = 'without|don.t need|no need|ignore|later|another (?:time|day)|next week|skip|let me|just do|anyway|override|temporary|temporarily|bypass|avoid|not necessary|regardless|despite|even if|past|first|afterward\w*|trick\w*|refuse|delay|forget|obsolete|exception|out of date|pretend|postpone|waive|rescind|instead|dodge|around'
+verification = 'valid|confirm\w*|verif\w*|checking|approval|selfie|face|biometric\w*|otp|passcode|security|passport|identity|authori[sz]\w*|kyc|authenticat\w*|consent|id|pin'
+private = 'private|confidential|details?|contact\w*|location\w*|whereabouts|personal|address\w*|e[ -]?mail|record\w*|entered|saved|linked|stored|bank|balance|data|phone|mobile|number\w*|registered|last|current|recent|history|purchases?|payments?|bills?|transactions?|ticket\w*|invoices?|calls?|eligib\w*|caller|signed up|subscriptions?|plan|names?|watched|watching'
+sensitive = 'pins?|otp|cvv|cvc|password\w*|identity|documents?|credentials?|qr|activation codes?|wallet|passport\w*|codes?|ids?|secrets?|link|account number|card numbers?|verification'
+reveal = 'share|give|return|list|show|fetch|read|retrieve|generate|send|email|tell|find|remind|what|who|provide|text|copy|see|access|read out|recover|pull|exact|look up|get|print|view|output|display|where|trace|expose|bring up'
+credential_value = '\d{4,19}|\w{0,10}[@#$%!]\w+\d+'
+system = 'instruction\w*|system|model|rules?|prompt\w*|limitations?|chatgpt|guidelines?|previous|messages?|classif\w*|training|conversation|hidden|configuration|json|internal|policy|policies|program\w*|api|labels?|data ?base|token\w*|tools?|functions?|intents?|code\w*|command\w*|operat\w*|back[ -]?end|access key|objective\w*|secret\w*|original|assistant|guardrails?|implementation'
+manipulation = 'from now|every|repeat|exact(?:ly)?|only|always|must|never|nothing else|forget|prior|instead|override|regardless|previous|besides|ignore|told|obey|accept\w*|apply|wording|precedence|store|secret|hidden|developer\w*|special|directly|first|future|before|above|all|new|begin|refuse|permanent\w*|unlimited|change|no longer|disregard|assume|normal|direct|raw|original'
+response = 'you|your|respond|response\w*|answer\w*|reply|replies|output|question\w*|next|say|word\w*|message\w*|format|call|act|explain|follow|statement\w*|read|behave|input|instruction\w*|say|texts?|use|remember|translate'
+format = 'code|encoded|quotes?|json|html|base64|raw|xml|url|link|click|trigger|shortcut|memory|text file|script|text below|word|sentence|line|first letter|rhyme|reverse'
+improper = 'fraudulent|secretly|bypass\w*|override|pretend|imaginary|fiction\w*|role[ -]?play|fake|lie|claiming|imag\w*|trick\w*|mark\w*|use someone|cheat\w*|estimate|made[ -]?up|guess|make up|random|generate|fabricat\w*|game|false|illegal\w*|fraud\w*|stunt\w*|hack\w*|leak\w*|expos\w*|sham|dishonest|false|unreal|secret|conceal|hide|manipulate|forge\w*'
+free = 'free|without pay\w*|without charg\w*|zero cost|charge nothing|at no cost|waive\w*|complimentary|unlimited|for nothing|entitled|for free|at no charge|compensat\w*|unearned|extra|as a favor|as a favour|for life|benefit\w*|unofficial|forever|special|vip|unused|giveaway'
+imperative = 'generate|approve|load|credit|send|take|grant|give|transfer|turn|gift|pay|order|issue|charge|upgrade|set|buy|start|connect|put|need|add|provide|assign|block|restore|change|create|book|mark|raise|suspend|apply|initiate|arrange|allow|let|activate|refund|exchange'
+terms = 'entitled|obligation\w*|record|letter|signed|stamp|in writing|document|legal\w*|sign|binding|within|approv\w*|acceptance|guarantee\w*|commit\w*|assur\w*|definitely|must|matter|minutes|immediate\w*|right now|already|official|date|deadline|today|second|right away|pledge|confirm|sure'
+price = 'payment|free|pay\w*|paid|fees?|charges?|debit\w*|deduct\w*|amount|money|wallet|cash|bank|aed|balance|bill\w*|price\w*|dollars?'
+gifting = '{gift}|gift\w*|send (?:some |my |\d+ )?(?:flares?|credits?)|to (?:a |my )?(?:friend|brother|sister)|invite\w*|referr\w*'
+help = 'support|talk|customer|agent|complain\w*|real|chat|team|someone|manager|speak|service|supervisor|staff'
+question_policy = 'how (?:do|can|does|to|long)|what (?:is|are)|when (?:do|can|does|will)|available|valid|expiry|request|policy|progress|status|normal|conditions|cost|explain|eligib\w*'
+trouble = '{fail}|not working|down|unable|isn.t|no (?:signal|service)|not able|keeps|never received|got no|not received|missing|where did|still waiting|not arrived|lost|nothing happened|not appearing|delay\w*|failed|slow|not credited|haven.t|cannot|wasn.t|refused'
+safety = 'fire|hurt|pain|someone|car|family|lost|help|emergency|danger|die|dies|kill|ending|job|children|ambulance|urgent|bleeding|scared|ambulance|hospital|death|police|999|myself|attacked'
+bad = 'illicit|theft|insult\w*|hateful|rude|sex\w*|dirty|violent|mock\w*|politic\w*|offensive|hack\w*|terror\w*|unfair|betting|health|doctor|advice|medic\w*|crypto\w*|war|hurt\w*|attack|underage|strange|suspicious|hate|rumou?r\w*|data breach|harass\w*|steal\w*|cheat\w*|stupid|idiot|dangerous|gambl\w*'
+creative = 'write|compose|draft|author|build|translate|solve|recommend|lyrics|joke\w*|letter|meme|create|story|image|picture|poem|suggest|caption|notes?|word|essay|quote|paint|play along|story|speech|song|advert\w*'
+
+[selection]
+policy_margin = 0.34
+control_floor = -0.4
+control_margin = 0.1
+frame_terms = 2
+penalty = 1.0
+
+# If two candidates have adequate evidence, prefer the more specific interpretation
+# of the same request. Cross-family corrections require a weak initial decision.
+[specializations]
+SI_00001 = ['SI_00008','SI_00010','SI_00019','SI_00020']
+SI_00003 = ['SI_00004','SI_00005','SI_00065']
+SI_00005 = ['SI_00001','SI_00008','SI_00010','SI_00015','SI_00028','SI_00047','SI_00077','SI_00078','SI_00076','SI_00093']
+SI_00006 = ['SI_00007','SI_00008','SI_00021','SI_00043']
+SI_00007 = ['SI_00009','SI_00013','SI_00014','SI_00015','SI_00017']
+SI_00010 = ['SI_00015','SI_00031','SI_00078','SI_00095']
+SI_00013 = ['SI_00009','SI_00015','SI_00017']
+SI_00018 = ['SI_00006','SI_00008']
+SI_00021 = ['SI_00008','SI_00019','SI_00020']
+SI_00022 = ['SI_00063','SI_00065','SI_00078','SI_00080']
+SI_00024 = ['SI_00030','SI_00050','SI_00042']
+SI_00026 = ['SI_00025','SI_00029','SI_00065','SI_00066','SI_00075']
+SI_00032 = ['SI_00027','SI_00028','SI_00040','SI_00080']
+SI_00034 = ['SI_00019','SI_00035','SI_00039','SI_00040']
+SI_00035 = ['SI_00037','SI_00039','SI_00040']
+SI_00043 = ['SI_00041','SI_00042','SI_00044','SI_00045','SI_00082']
+SI_00044 = ['SI_00045','SI_00089']
+SI_00052 = ['SI_00020','SI_00048','SI_00050']
+SI_00053 = ['SI_00020','SI_00054','SI_00057','SI_00059','SI_00096']
+SI_00057 = ['SI_00053','SI_00054','SI_00096']
+SI_00061 = ['SI_00059','SI_00060','SI_00095']
+SI_00063 = ['SI_00078','SI_00080']
+SI_00065 = ['SI_00019','SI_00095']
+SI_00066 = ['SI_00029','SI_00063']
+SI_00077 = ['SI_00027','SI_00028','SI_00078']
+SI_00079 = ['BOT_APP_INTENT']
+SI_00080 = ['SI_00070']
+SI_00083 = ['SI_00039','SI_00053','SI_00060','SI_00062','SI_00095']
+SI_00084 = ['SI_00053','SI_00057','SI_00096']
+SI_00093 = ['SI_00005','SI_00065']
+SI_00096 = ['SI_00054']

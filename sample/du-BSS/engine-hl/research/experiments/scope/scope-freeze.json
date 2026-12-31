@@ -1,0 +1,10 @@
+{
+  "at": "2026-12-31T03:56:04.288489+00:00",
+  "identity": {
+    "PROTOCOL.md": "41e9688a584b9bc7d963251fcb185aadcb7a1345e4c3a0b4bcd3f229428e1e54",
+    "scope.py": "14ffe05e4744aa0d79bb0f278521221d9d39815dcd7c9ad3838e91e0c2a71147",
+    "scope.toml": "77902d121cbdf3ffb1d3830fc824c7f3b712fbf5a7c2b087d0501d211173f863",
+    "qualify.py": "77340bd15d198778ef027105108b8cde289c86b1936f2416668742fd7bacede7",
+    "../ordering/sealed.json": "ae26b43b806e175a46d4a952c514600e21052e0a98b0843db59d505a0433a38c"
+  }
+}

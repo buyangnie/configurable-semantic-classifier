@@ -4,6 +4,10 @@ Bolt 是面向阿联酋移动用户的服务助手。这个示例在同一套 **
 
 [五模型对比](reports/model-comparison.md) · [Qwen3.5-9B（none）](reports/qwen35-evaluation.md) · [Qwen3.6-27B（none）](reports/qwen36-none-evaluation.md) · [Qwen3.6-27B（low）](reports/qwen36-evaluation.md) · [全部配置统计](reports/metrics.md)
 
+## 纯代码分类实验
+
+[engine-hl](engine-hl/README.md) 另行比较规则检索、语义组合、统计投影、共享排序和事件作用域。在线不调用模型。它使用相同的 91 个业务编码和已有计分函数，另以冻结后分三轮编写的 1,002 条新题检查泛化。详见 [同题对比与局限](engine-hl/reports/generalization.md) 和 [逐例复核页](engine-hl/reports/review.html)。本页历史五模型报告的计分分母保持不变。
+
 ## 单轮分类 Playground
 
 [打开在线 Playground](https://du-bss-playground.buyangnie.workers.dev/)。公开版由 Cloudflare Workers 托管，访客无需登录即可输入单条消息或选择 24 条示例进行分类。模型调用使用站点所有者的 OpenRouter 额度，请勿提交真实客户资料。

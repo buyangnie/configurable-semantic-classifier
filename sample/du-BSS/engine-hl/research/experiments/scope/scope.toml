@@ -1,0 +1,94 @@
+# Scope is per predicate, not a single polarity for the whole request.
+negation = '\b(?:not|no|none|never|without|neither|cannot|can.t|cant|isn.t|isnt|aren.t|won.t|wasn.t|wasnt|weren.t|couldn.t|didn.t|didnt|haven.t|havent|hasn.t|hasnt|don.t|doesn.t|did not|have not|has not|yet to|unable to|failed to|still waiting for)\b'
+boundary = '\s*(?:[!?.;,:]+|\b(?:although|despite|yet|after|before|and|but|though|then|now|however|whereas|except|instead|actually|still|even though)\b)\s*'
+prospective = '\b(?:would|will|could|if|might|want|need|hope|about to|going to|considering|plan to|looking to|trying to|ready to)\b'
+separate = '(?:[;.!?]+(?:\s+(?:and|then|after that|also|next|afterwards|plus))?[, ]+|[ ,]+(?:and then|and after that|then|also|after that|followed by|afterwards|plus|and)[ ,]+)(?=(?:please |next |could you |can you |i want to )?(?:check|give|find|open|tell|show|list|how |pay|buy|where|send|turn|what |help|change|block|cancel|start|raise|order|switch|enable|disable|book|read|request|connect|transfer|put|top|make|recharge|get|activate|update|add|redeem|set|take|contact)\b)'
+request = '^(?:(?:first|next|i want to|let me|please|can you|could you|i need to|just|i.d like to|help me)[, ]+)*(?:check|give|find|open|tell|show|list|how|pay|buy|where|send|turn|what|help|change|block|cancel|start|raise|order|switch|enable|disable|book|read|request|connect|transfer|put|top|make|recharge|get|activate|update|add|redeem|set|take|contact)\b'
+protected = ["BOT_EMERGENCY","BOT_LANGUAGE","BOT_SENSITIVE","BOT_ANTIPHISHING","BOT_REFUSAL"]
+orders = [
+  "SI_00005","SI_00006","SI_00007","SI_00010","SI_00015","SI_00022","SI_00023","SI_00024","SI_00025",
+  "SI_00026","SI_00029","SI_00031","SI_00034","SI_00035","SI_00037","SI_00038","SI_00042","SI_00043",
+  "SI_00047","SI_00053","SI_00057","SI_00060","SI_00065","SI_00066","SI_00068","SI_00073","SI_00075",
+  "SI_00076","SI_00077","SI_00078","SI_00079","SI_00083","SI_00084","SI_00088","SI_00089","SI_00093","SI_00096"
+]
+# Each row is a hypothesis, required signed facts, and the set of decisions
+# that would be inconsistent with those facts. The hypothesis must already rank.
+rules = [
+  ["SI_00021","payment -debit failed !+debit",["SI_00008","SI_00019","SI_00006","SI_00031","SI_00023"]],
+  ["SI_00021","payment failed !debit !+value",["SI_00008","SI_00006","SI_00023"]],
+  ["SI_00008","payment +debit -value !-debit",["SI_00021","SI_00019","SI_00031","SI_00006","SI_00005"]],
+  ["SI_00008","payment +debit +failed !-debit",["SI_00021","SI_00019","SI_00031","SI_00006"]],
+  ["SI_00020","payment -personal_action !-debit",["SI_00021","SI_00008","SI_00019","SI_00031","SI_00006"]],
+  ["SI_00019","payment +excess !-personal_action",["SI_00065","SI_00031","SI_00006","SI_00021"]],
+  ["SI_00053","admission -possess !+possess",["SI_00096","SI_00054","SI_00084"]],
+  ["SI_00053","admission purchase !+possess !failed",["SI_00096","SI_00084","SI_00057"]],
+  ["SI_00096","admission +possess access !failed",["SI_00053","SI_00084","SI_00057"]],
+  ["SI_00054","admission entry +failed",["SI_00053","SI_00096"]],
+  ["SI_00054","admission -entry",["SI_00053","SI_00096"]],
+  ["SI_00079","complaint new_case !+filed",["BOT_APP_INTENT","SI_00032","SI_00017","SI_00067","SI_00068","SI_00019"]],
+  ["BOT_APP_INTENT","complaint +filed status",["SI_00079","SI_00068","SI_00032","SI_00017","SI_00067"]],
+  ["SI_00094","refund +filed !new_case",["SI_00047","SI_00019","SI_00031","SI_00005"]],
+  ["SI_00047","refund -filed new_case",["SI_00094"]],
+  ["SI_00047","refund new_case !+filed !status",["SI_00094","SI_00019"]],
+  ["SI_00017","giving +sent -receipt",["SI_00007","SI_00009","SI_00013","SI_00015"]],
+  ["SI_00009","giving incoming -receipt !+sent",["SI_00007","SI_00017","SI_00013"]],
+  ["SI_00007","giving send amount !+sent !incoming !status",["SI_00013","SI_00014","SI_00015","SI_00005"]],
+  ["SI_00045","invitation +joined",["SI_00089","SI_00044","SI_00041"]],
+  ["SI_00044","invitation ?joined !+joined",["SI_00089","SI_00045"]],
+  ["SI_00044","invitation -joined policy",["SI_00089","SI_00045"]],
+  ["SI_00041","reward +earned -receipt !invitation",["SI_00043","SI_00045","SI_00073","SI_00072"]],
+  ["SI_00077","volume +remain !abroad !-remain !usage",["SI_00010","SI_00005","SI_00032","SI_00028"]],
+  ["SI_00010","volume +usage !+remain",["SI_00077","SI_00005","SI_00028"]],
+  ["SI_00078","abroad +remain !price",["SI_00077","SI_00005","SI_00022","SI_00063","SI_00096"]],
+  ["SI_00005","volume ?spent_all !+spent_all",["SI_00028","SI_00077"]],
+  ["SI_00028","volume +spent_all !?spent_all",["SI_00077","SI_00005","SI_00058"]],
+  ["SI_00067","telephony -works +internet_works",["SI_00032","SI_00077","SI_00076","SI_00093"]],
+  ["SI_00032","internet -internet_works +works",["SI_00067","SI_00077"]],
+  ["SI_00065","price telephony !usage !+excess",["SI_00076","SI_00093","SI_00078"]],
+  ["SI_00075","renewal switch",["SI_00026","SI_00025","SYS_DIALOG_ABORT"]],
+  ["SI_00025","cycle switch !renewal !compare",["SI_00026","SI_00075"]],
+  ["SI_00026","cycle compare !renewal",["SI_00025","SI_00075"]]
+]
+
+[events]
+payment = 'top[ -]?up|recharg\w*|purchas\w*|paid|card|payment\w*|transaction\w*|amount|bank|money|bill\w*|invoice\w*|debited'
+debit = 'debit\w*|charg(?:e|ed|ing)|deduct\w*|paid|taken|took|withdrawn|went through|successful(?:ly)?|money left'
+value = 'receiv\w*|obtain\w*|got|credits?|flares?|added|credited|increase\w*|show(?:n|ing)? up|arrive\w*|appear\w*|complete\w*|go through'
+failed = 'fail\w*|decline\w*|reject\w*|unsuccessful|error|refus\w*|denied|invalid|cancelled|problem|issue'
+personal_action = 'mine|authori[sz]e\w*|me|i did|make|recogn\w*|approve\w*|order|buy|do|purchase|consent'
+excess = 'twice|overcharg\w*|extra|too much|higher|incorrect|too high|excessive|duplicate|two times|wrong amount'
+admission = 'event\w*|tickets?|pass|booking|reservation\w*|admission|concert|experiences?'
+possess = 'completed|bought|ordered|reserved|paid for|purchased|registered|booked|already have|my tickets?|my pass|my booking'
+purchase = 'buy|pay|purchase|book|reserve|attend|get|go|join|need|want'
+access = 'find|get|show|download|see|retrieve|view|locate|give|send|forward|where|open|pull|look'
+entry = 'entry|venue|gate|admit\w*|let me|scan|access|accepted|enter|attend|get in|allowed in'
+complaint = 'support case|complaint|complain|support ticket|service case|complained|case number'
+new_case = 'file|submit|open|lodge|raise|report|start|initiate|apply|send|process|create|register|put in'
+filed = 'opened|applied|submitted|raised|started|requested|filed|made|registered|reported|got|have an?'
+status = 'yet|status|process\w*|anyone|reference|time|track\w*|update\w*|progress|fixed|investigat\w*|resolved|when|how long'
+refund = 'refund\w*|money back|reimbursement\w*'
+giving = 'gift\w*|flares?|transfer\w*|present'
+sent = 'i.ve sent|i (?:already |just |have )?(?:sent|gave|gifted|transferred)|sent by me|my outgoing'
+incoming = 'sent me|gave me|received|gifted to me|incoming|sent to me|sent by|gift from|to me|expecting'
+receipt = 'receive\w*|find|there|get|got|arriv\w*|shown?|appeared|reach\w*|arrived|credited|claim\w*|seen|see'
+send = 'gift|transfer|give|send|pass|move|spare|share|treat'
+amount = '(?:\d+|one|two|a couple of|some|a few|three|four|five|ten|twenty) (?:of my )?(?:flares?|credits?)'
+invitation = 'refer\w*|invit\w*|my link'
+joined = 'joined|sign\w* up|become|became|uses?|used|register\w*'
+policy = 'rules?|how|eligible|eligibility|required|terms|allowed'
+reward = 'bonus|reward\w*|points?|prize\w*|crate'
+earned = 'won|earn\w*|promised|qualif\w*|confirmed'
+volume = '(?:mobile )?data|mb|gb|gigabytes?|internet|quota'
+remain = 'still available|balance|remain\w*|unused|left|have i got|do i have|still have'
+usage = 'used|spen[td]|consum\w*|history|breakdown'
+abroad = 'roam\w*|international data|abroad|overseas|travel pass'
+spent_all = 'run out|ran out|runs out|finish\w*|used up|exhausted|burned through|depleted|gone'
+telephony = 'calls?|calling|texts?|sms|messages?|minutes?'
+price = 'rates?|per (?:minute|sms|text)|cost\w*|how much (?:do|will|to|does)|price|charged|charges?|fees?'
+internet = 'network|internet|data|connection|web|pages?|browser|4g|5g'
+internet_works = '(?:internet|data|pages|web) (?:is |are |works? )?(?:fine|ok|work\w*)|use (?:the |my )?(?:internet|data)|browse|load|open'
+works = '(?:make|receive|send|get) .{0,14}(?:calls?|texts?|sms)|(?:calls?|texts?|sms) (?:are |is )?(?:fine|work\w*|ok)|call out|dial out'
+renewal = 'renewals?|auto[ -]?(?:matic(?:ally)?[ -]?)?renew\w*|automatic\w*'
+cycle = 'month\w*|year\w*|annual\w*|billing cycle'
+switch = 'move|put me|switch|change|start|stop|cancel|disable|enable|activate|turn|upgrade'
+compare = 'differ\w*|compar\w*|versus|vs|which is'

@@ -1,0 +1,215 @@
+{
+  "sealed_utc": "2026-12-31T01:50:15.385597+00:00",
+  "identity": {
+    "original_freeze": "24fe46c55e65aefc5b2e5adb9afe4479a550ce2e3a83be35cf83cca71b36206b",
+    "sources": {
+      "__main__.py": "e3b70ad31648e0e8d77b354369f6df0c19628c455f442a1257a075ff800d143c",
+      "challenger.py": "d53ba3a2d4a411eb763f0e5d6f7b1cd91d2785d5e66068b5f2c0bd5ec60fbfdd",
+      "compiled.py": "c9913c0dd687ac182f60b1a0d3301a82beb136ab1cb5083987c63563adc6668d",
+      "features.py": "4425c8bb02cb92e75ecae06e54eedede72bd058718b8007aacb4a38e8e947bef",
+      "frames.py": "f87d5989428347f8a44abf0a727c8b67ce493a7d258fb8d96ba1d6d3bd2cf9d2",
+      "focus.py": "a61c57da3a16fe4c3d3aacbc1ff0a9794cbd7a6ffe91fe7213dcdd1b3aed2908",
+      "ridge.py": "e7004a98e496a46bf30cad524457c351dffa7335f253cf54c4a07955dc084d99",
+      "config.toml": "e96b3a53b86efcfef04a4fa2ee51e4cd4e01404671629fdfcfa9ca661d2c5d61",
+      "controls.toml": "76293d05606db78d78c96b61ad32a1092d7b1e6fc1eb8332886982af4af4aace",
+      "semantics.toml": "75feccaeb64ba1681f57441e3f9af232887d5044b7a914faf3b39e9775494804",
+      "focus.toml": "7623847447e03b2c214a9abd26da5013046bc4c25aa9c87d25e3dc2f13f65279",
+      "seal.py": "60742b2c9d46f4a7d767168d354713758a02e2f801197e628e4321be48f583c2",
+      "GENERALIZATION.md": "4199261cdea87e1e3186ab4d0f05b1f272658b5c8e7d6b3e5e1d21426f0bf34a"
+    },
+    "development_sets": {
+      "development": "1ce651376a122a28b140edf991527c0fae27eb785a064e3fc94c3f728f88dec1",
+      "previous": "4ffad7a2f5a193d8fcad4f581b606c7c8d2aa0ef91673fc775d3651ffba0f6e9",
+      "pairs": "d10b24a0085877065024c593ed2e36c62866406e7ea40f1903be96fd06e7031b",
+      "compact": "ffa18e86944358a8025ad2f8e0a88d2456a43b0178d8821f47f2b6a98253c306",
+      "boundaries": "8f63b19a0c8aab054e7aacbd12f3fbf2debe274f4fac69b48f4357642d29e5db",
+      "context": "a9346346a0cc985f07992ec38e3eb3d0ccbd6ee78998262d3ab3b7a23bfbb17c"
+    }
+  },
+  "weights": "fac1ab4746beaa1fac08373fbbfdca1275f728cef308d40529b84985b56c6230",
+  "selection": "All components retained. Only training and development probes used for selection.",
+  "development": {
+    "development": {
+      "primary": {
+        "total": 208,
+        "classes": 61,
+        "hits": {
+          "1": 208,
+          "3": 208,
+          "5": 208,
+          "10": 208
+        },
+        "macro_f1": 1.0
+      },
+      "candidate": {
+        "total": 208,
+        "classes": 61,
+        "hits": {
+          "1": 208,
+          "3": 208,
+          "5": 208,
+          "10": 208
+        },
+        "macro_f1": 1.0
+      },
+      "fixed": 0,
+      "broke": 0
+    },
+    "previous": {
+      "primary": {
+        "total": 1161,
+        "classes": 90,
+        "hits": {
+          "1": 1161,
+          "3": 1161,
+          "5": 1161,
+          "10": 1161
+        },
+        "macro_f1": 1.0
+      },
+      "candidate": {
+        "total": 1161,
+        "classes": 90,
+        "hits": {
+          "1": 1161,
+          "3": 1161,
+          "5": 1161,
+          "10": 1161
+        },
+        "macro_f1": 1.0
+      },
+      "fixed": 0,
+      "broke": 0
+    },
+    "pairs": {
+      "primary": {
+        "total": 468,
+        "classes": 19,
+        "hits": {
+          "1": 468,
+          "3": 468,
+          "5": 468,
+          "10": 468
+        },
+        "macro_f1": 1.0
+      },
+      "candidate": {
+        "total": 468,
+        "classes": 19,
+        "hits": {
+          "1": 468,
+          "3": 468,
+          "5": 468,
+          "10": 468
+        },
+        "macro_f1": 1.0
+      },
+      "fixed": 0,
+      "broke": 0
+    },
+    "compact": {
+      "primary": {
+        "total": 171,
+        "classes": 83,
+        "hits": {
+          "1": 95,
+          "3": 133,
+          "5": 150,
+          "10": 157
+        },
+        "macro_f1": 0.5484846654789585
+      },
+      "candidate": {
+        "total": 171,
+        "classes": 83,
+        "hits": {
+          "1": 161,
+          "3": 165,
+          "5": 168,
+          "10": 169
+        },
+        "macro_f1": 0.9454910551296093
+      },
+      "fixed": 66,
+      "broke": 0
+    },
+    "boundaries": {
+      "primary": {
+        "total": 105,
+        "classes": 12,
+        "hits": {
+          "1": 71,
+          "3": 99,
+          "5": 101,
+          "10": 104
+        },
+        "macro_f1": 0.680693117225625
+      },
+      "candidate": {
+        "total": 105,
+        "classes": 12,
+        "hits": {
+          "1": 97,
+          "3": 103,
+          "5": 105,
+          "10": 105
+        },
+        "macro_f1": 0.8482804232804233
+      },
+      "fixed": 26,
+      "broke": 0
+    },
+    "context": {
+      "primary": {
+        "total": 56,
+        "classes": 40,
+        "hits": {
+          "1": 31,
+          "3": 39,
+          "5": 41,
+          "10": 47
+        },
+        "macro_f1": 0.504469696969697
+      },
+      "candidate": {
+        "total": 56,
+        "classes": 40,
+        "hits": {
+          "1": 55,
+          "3": 56,
+          "5": 56,
+          "10": 56
+        },
+        "macro_f1": 0.9880952380952381
+      },
+      "fixed": 24,
+      "broke": 0
+    },
+    "added": {
+      "primary": {
+        "total": 332,
+        "classes": 90,
+        "hits": {
+          "1": 197,
+          "3": 271,
+          "5": 292,
+          "10": 308
+        },
+        "macro_f1": 0.5614302883601129
+      },
+      "candidate": {
+        "total": 332,
+        "classes": 90,
+        "hits": {
+          "1": 313,
+          "3": 324,
+          "5": 329,
+          "10": 330
+        },
+        "macro_f1": 0.9461940799711698
+      },
+      "fixed": 116,
+      "broke": 0
+    }
+  }
+}

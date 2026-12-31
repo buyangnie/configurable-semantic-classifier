@@ -1,0 +1,47 @@
+{
+  "created_utc": "2026-12-30T10:11:43.089237+00:00",
+  "selection": "du-BSS development and development probes only",
+  "development": "1ce651376a122a28b140edf991527c0fae27eb785a064e3fc94c3f728f88dec1",
+  "primary": "top1 on reserved UAT, group by the normalized opening",
+  "secondary": [
+    "UAT",
+    "Checks",
+    "synthetic reserved families",
+    "Top-K",
+    "macro-F1",
+    "latency"
+  ],
+  "baselines": [
+    "qwen4",
+    "qwen36",
+    "qwen36-none",
+    "qwen35"
+  ],
+  "diagnostics": "Ablations and retrieval controls are for attribution only. No reselection.",
+  "files": {
+    "engine-hl/__main__.py": "7d2d1e8ef2ecc00b44b9c61148c206274c12cccddae36590e975cebfe395962c",
+    "engine-hl/src/algorithms/__init__.py": "341d2b48931ff054f540f8fad0c5b4595c8d98dcd01be65c0759167a536edb65",
+    "engine-hl/src/algorithms/dialogue.py": "40ccd9a12001cde3fbc50d11d7bbd0e70470b249d9e94eedb33d6d0c75f3cf12",
+    "engine-hl/src/algorithms/matching.py": "620a4627f1e7f3183d1913daeca1f9eeff6cb7ee0528caf7fe1b3b0021efe878",
+    "engine-hl/src/algorithms/phrases.py": "9ad97050458cc2908e032095843fba7a9821733b8d2dd65afb9fb57352de1cb6",
+    "engine-hl/src/algorithms/relations.py": "c46bbbd601248849fb0ce869eee9796edc81d11d6faa5184a94b857766d42294",
+    "engine-hl/src/algorithms/retrieval.py": "f95a94943843a6ce93a4a533ca34da91b8d386242fb2d8cc296ec4a7f0f46e2a",
+    "engine-hl/src/algorithms/spelling.py": "9f735713e5391f0402c570b8e33408a6dd545360a83e10bc5cddbc71acfaa15e",
+    "engine-hl/src/classifier.py": "dd27e7ecc32b2558c49dc0f8e5c53ab71754c0590f8c8c6eda533fae87fd4c59",
+    "engine-hl/src/configuration.py": "ba5cc68219cac408c9210d1292cf3fd6ac62e854c7181fbcd91105ac74646308",
+    "engine-hl/config/rules.json": "afa9f10d1a5e727a347ab2d9343c90218da04c67f2ed6bf8f213f76bcb189549",
+    "engine-hl/config/dialogue.toml": "ed73d541cb369e022dfef55ca57078202868f5f9f7c1d7a0681cbd9542f68fbb",
+    "engine-hl/config/guards.toml": "701bf40ac61aaf13390bb3c7f670c6506e1de98c65c48d3041e89d59ad065b8b",
+    "engine-hl/config/lexicon.toml": "7c0c0e932a83459b8b53b2083bc7d78320f47f5050abdc5480003615b0b4147f",
+    "engine-hl/config/roles.toml": "d86667fac39b840b5753d62cb6ae5104d7e1317fd35ca35c773a5080da1c67ea",
+    "engine-hl/config/routing.toml": "ca16a00773e62eb20c535049ab5cbe3c835518494ec33056a0b468a7b54490ab",
+    "engine-hl/research/combinations.py": "f18a2197f9bd2f1bba5fa8626e1df140ab6dbdf177670d7fbe3c65d228a488c1",
+    "engine-hl/research/ablate.py": "e00f5f4617e81aca301fa921b0c20bfb16d0cda065bd42200ad823ee6b8e1c19",
+    "engine-hl/research/statistical.py": "5f39122b40c53d0f2a5c7cc5154289cb00598f26ad268cc2581410b397726240",
+    "engine-hl/research/benchmark.py": "5df0394c1aaec5192cb8c3905814ee20feba31f262c1800c0b03f2e86463dbb7",
+    "dubss/__init__.py": "82c36c9117c41bf0ae34590164edd079df1c3973795b29f6a2b3df6dad33a337",
+    "evaluation/records.py": "23ea908e51d638baa78587e7b9af7332bc8112ef8f7c469cfbf4e95b0fcbf411",
+    "evaluation/metrics.py": "ee2a649ae47208f17ce951f6df2b71780c6f6888236440ba35b3c01df543b601",
+    "data/intents.csv": "09624259d9a2dbadc02e17f2a1ebfba5298eee0045378a25eb5b3fcb2aca9129"
+  }
+}

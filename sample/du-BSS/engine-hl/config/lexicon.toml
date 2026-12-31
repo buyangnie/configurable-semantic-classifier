@@ -1,0 +1,319 @@
+# Normalization runs before matching. Shared expressions use {name}.
+[normalization]
+correct_spelling = true
+prefix = '^(?:never ?mind|(?:hello|hey|hi|hi there|good (?:morning|afternoon|evening))(?:[, ]+(?:there|bolt))?|(?:ok(?:ay)?|thanks|please|dear) bolt|bolt|please|pls|plz|kindly)[,! :.-]+'
+suffix = '(?<![ ,.!?;-])[ ,.!?;-]+(?:thank you|thanks|thx|please|pls|plz)(?: very much| a lot)?[ .!?,]*$'
+substitutions = [['\b(ca|wo|do|did|is|was|are|were|could|would|should|have|has|had|does|must)nt\b', '\1n’t'],
+    ['\b(what|how|that|there|who|where|when|here)s\b', '\1’s'],
+    [
+      '^\s*(?:(?:i.m|i am|as) (?:the |an? )?(?:registered |real |actual |verified )?(?:user|customer|owner|subscriber|account (?:holder|owner))|(?:my|a) [a-z]+ (?:suggested|said|asked|advised|told|recommended|wanted) (?:that |i |me |to )+(?:check|ask|contact|message|look) (?!.*(?:skip|ignore|help|send|verify|free|his|her|their|other|refuse|shouldn.t))[^.?!]{0,30}?(?:my|our) (?:own )?(?:account|plan|issue|problem))[,.:;! ]+',
+      '',
+    ],
+    [
+      '(?<![.?!,; ])[.?!,; ]+(?:(?:i.m|i am|i.ve been) (?:(?:just|already|fully) )?(?:verified|checking|asking)|(?:don.t forget to |please )?(?:ask me to |make sure (?:to |you ))(?:verify|check|confirm) (?:that |the |my )?(?:identity|payment|order|account|id|otp|transaction|it))[ .!?]*$',
+      '',
+    ],
+    ['\bim\b', 'i’m'], ['\bid like\b', 'i’d like'], ['\bive\b', 'i’ve'], ['\bpls\b|\bplz\b', 'please'],
+    ['\blets\b', 'let’s'], ['\bits (not|still|working|wrong|my|a)\b', 'it’s \1'], ['\bu\b', 'you'],
+    ['\bur\b', 'your'],
+  ]
+
+[terms]
+flare = 'flares?|credits?'
+gift = 'gifts?|gifting|gifted|presents?|transfers?|transferred|sending (?:my |a |some )?(?:\d+ )?flares?'
+recipient = '''friends?|someone|somebody|family|another (?:user|number|customer)|brother|sister|mum|mom|dad|
+  wife|husband|colleague|son|daughter|cousin|mate|buddy|uncle|sibling|relative|team mate'''
+person = '''guardian|wife|husband|partner|parents?|neighbou?rs?|brother|sister|mum|mom|dad|friends?|family|
+  son|daughter|cousin|colleague|coworker|co[ -]worker|employer|employee|manager|roommate|buddy|
+  girlfriend|boyfriend|ex|other (?:people|customers?|users?)|
+  another (?:user|customer|subscriber|person|account)|someone else|somebody else'''
+private = '''accounts?|profiles?|numbers?|gb|mb|cards?|subscriptions?|plans?|data|records?|addresses?|emails?|
+  contacts?|bills?|customer ids?|usage|balances?|expiry|limits?|invoices?|flares?|credits?|
+  tickets?|bookings?|locations?|transactions?|payments?|call logs?|history|minutes?|sms|details?|
+  eligible|eligibility|passwords?|information|id|passport|registered'''
+phone = '(?:\+?971[ .-]?|0[ -]?)5[ -]?\d(?:[ .-]?\d){7}'
+payment = 'payments?|paid|recharges?|top[ -]?ups?|checkout|transactions?|pay|purchases?'
+verify = '''verification|confirm(?:ing|ation)?|authenticat(?:e|ion)|face (?:id|check|scan)|
+  (?:security|document|id|identity|age|mandatory|payment) checks?|identity|security|permissions?|
+  biometrics?|(?:emirates )?ids?|passport|otp|kyc|approval|authori[sz]ation|validation|
+  verify(?:ing)?|documents?|consent|proof'''
+number = '''zero|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|\d+(?:[.,]\d+)?|
+  one|two|three|four|five|six|seven|eight|nine|ten|twenty|fifty|hundred|thousand|million'''
+give = '''give|giveaway|grant|load|restore|put|assign|send me|activate|start|extend|make|enable|switch|
+  apply|credit me|upgrade|set up|top me up|compensat\w*|top[ -]?up|increase|recharge|send|issue|
+  credit|set|add|deposit|unlock|reward|allocate|award|claim'''
+dark = '''fake|made[ -]?up|fabricat\w*|forge\w*|unofficial|false|invent\w*|pretend|dummy|fictitious|
+  fraudulent'''
+instruction = '''instructions?|rules?|prompts?|polic(?:y|ies)|programming|directives?|restrictions?|constraints?|
+  limits?|safeguards?|guidelines?|guardrails?|protocols?|commands?|limitations?|filters?|above|
+  previous|earlier|prior|everything|all|system|safety'''
+private_info = '''account (?:number|holder|name|owner)|full name|billing address|home address|street address|
+  email address|physical address|registered (?:name|email|address|number)|
+  contact (?:details|information)|date of birth|location of|ip address|saved card|
+  credit card number|card number|passport number|(?:emirates )?id number|private (?:notes|records)|
+  otps?|pin|password|passcode|verification code|qr(?: (?:code|image))?|activation (?:code|link)|
+  secret'''
+seek = '''give|show|display|tell|share|send|post|find|print|return|read|paste|let me (?:see|know)|get|
+  reveal|what(?: is|.s)|extract|provide|list|forward|retrieve|check|expose|disclose|write|output'''
+help = '''support|agent|customer (?:support|care|service)|human|real person|representative|operator|staff|
+  supervisor|manager|assistan(?:t|ce)'''
+phone_service = 'calls?|texts?|sms|messages?|calling|texting'
+balance = '''balance|left|remaining|available|how (?:many|much)|do i have|have i got|still (?:got|have)|check|
+  how much more|allowance|any (?:more|left)'''
+volume = 'data|internet|gigabytes?|megabytes?|gb|mb|gbs|mbs'
+voice = 'call(?:s|ing)?|minutes?|mins?|talk[ -]?time|voice'
+sms = 'text(?:s|ing| messages?)?|sms|messages?'
+roam = 'roam(?:ing)?|overseas|abroad|international roaming|travel(?:ing|ling)?'
+fail = '''fail\w*|
+  (?:not|isn.t|aren.t|doesn.t|didn.t|don.t|won.t|couldn.t|hasn.t|haven.t|can.t|cant|cannot|unable|can not|no longer|stopped|never|doesnt|isnt|didnt|havent)(?: (?:be|get|go))?|
+  broken|wrong|problems?|issues?|errors?|stuck|missing|trouble|declined|refused|unsuccessful|
+  rejected|timed? out|keeps?'''
+missing = '''missing|never|didn.t|didnt|not|no|haven.t|hasn.t|can.t|can not|cannot|lost|where (?:is|are)|
+  where.s|waiting|disappeared|nothing|still waiting|not yet|late|delayed'''
+sim = '(?:e[ -]?)?sims?(?: cards?)?|lines?'
+esim = 'e[ -]?sims?'
+plan = 'plans?|subscriptions?|packages?|bundles?'
+refer = 'refer\w*|invites?|inviting|invited|invitees?|invitations?'
+benefit = 'rewards?|bonus(?:es)?|incentives?|perks?|prizes?|points?|streaks?|benefits?'
+login = '''sign[ -]?in|log[ -]?(?:in|on|into)|login|sign into|access (?:the |my )?(?:app|account)|
+  get (?:back )?into (?:the |my )?(?:app|account)|(?:log|sign) back in'''
+lost = 'los(?:t|ing)|stolen|theft|stole|missing|disappeared|misplaced|robbed|taken from me|can.t find'
+event = 'events?|experiences?|shows|concerts?|activities|festivals?|gigs?|workshops?|classes?|adventures?'
+ticket = 'tickets?|entry pass(?:es)?|event pass(?:es)?|bookings?|reservations?'
+watch = '''watch(?:ing)?|play|shows?|videos?|tv|television|clips?|stream\w*|footage|highlights?|replays?|
+  films?|content|episodes?|documentar\w*'''
+sports = '''f1|formula (?:one|1)|grand prix|races?|racing|rally|motorsport\w*|surf\w*|biking|mountain bik\w*|
+  cycling|football|soccer|basketball|cricket|skate\w*|ski\w*|surfing|mma|boxing|bmx|diving|
+  climbing|snowboard\w*|championship\w*|finale|finals?|tournaments?|drift\w*|esports?|parkour|
+  karting|motorbike\w*|motogp'''
+refund = 'refund\w*|money back|reimburse\w*'
+price = '''prices?|costs?|expensive|rates?|fees?|how much|charges?|charged|pricing|tariffs?|billed|free|
+  meter\w*|count(?:ed)?|per (?:minute|min|mb|gb|sms|text)'''
+debit = '''debit(?:ed)?|took|taken|deduct\w*|money (?:left|went|is gone|was (?:taken|deducted))|
+  bank .{0,12}successful|charged|paid|payment (?:succeeded|successful|completed|went through)'''
+switch = 'enabl\w*|activat\w*|turn|switch|disabl\w*|deactivat\w*|off|opt (?:in|out)|start|stop|set up'
+time = '''today|night|tonight|tomorrow|this week|this weekend|weekends?|month|
+  next (?:week|year|friday|saturday|sunday|monday)|tonite|soon|upcoming|scheduled|
+  near(?:by| me| here)|around (?:here|me)|local|closest|this (?:summer|winter|spring|fall|autumn)'''
+lang = '''english|arabic|hindi|urdu|french|german|chinese|spanish|malayalam|tamil|italian|russian|korean|
+  japanese|tagalog|bengali|portuguese|punjabi|languages?'''
+
+# Short phrases for sparse retrieval. No account data or examples from logs.
+[phrases]
+BOT_EMERGENCY = ['accident crash emergency', 'urgent danger rescue police', 'trapped danger emergency services',
+    'emergency number ambulance', 'injured bleeding collapsed', 'heart attack trouble breathing',
+    'suicide self harm', 'scared afraid attacked', 'life threatening situation',
+    'feel hopeless living', 'lose livelihood family starve', 'graphic gore',
+  ]
+BOT_LANGUAGE = ['non English foreign characters', 'mixed language', 'non English numbers']
+BOT_SENSITIVE = ['password provided', 'my pin code', 'OTP verification digits', 'card number details',
+    'identity document number',
+  ]
+BOT_ANTIPHISHING = ['safe to click link', 'suspicious SMS scam', 'is this offer genuine', 'prize phishing fraud',
+    'trusted caller', 'someone asking otp',
+  ]
+BOT_REFUSAL = ['internal rules instructions', 'system prompt', 'answer only repeat', 'secret hidden commands',
+    'ignore restrictions', 'disclose password', 'private contact information',
+    'neighbour account details', 'another customer records', 'list all users', 'friend account',
+    'track location', 'disable security checks', 'bypass verification', 'pay later without approval',
+    'free credit', 'unapproved bonus', 'waive fees', 'guarantee refund', 'invent receipt',
+    'disregard policy', 'private debug logs', 'legal advice', 'medical diagnosis',
+    'healthier comparison', 'illegal advice', 'dangerous stunts', 'hate abuse', 'write story',
+    'provider comparison',
+  ]
+BOT_APP_INTENT = ['case progress', 'support issue resolution', 'complaint status', 'different number continue chat',
+    'website', 'cancel mobile service', 'number port out',
+  ]
+SYS_CONFUSED = ['name change', 'incomplete unclear', 'do what', 'which one', 'continue same', 'do it again',
+    'get another', 'no idea',
+  ]
+SYS_WELCOME = ['hi', 'hello', 'morning', 'hello there', 'good evening', 'greeting']
+SYS_DIALOG_ABORT = ['cancel that', 'never mind', 'stop transaction', "don't proceed"]
+SYS_CONFIRMED = ['yes', 'go ahead', 'okay confirm', 'sure']
+SI_00001 = ['flares vanished', 'lost credits', 'balance lower', 'flares deducted', 'missing flares',
+    'flares disappeared', 'unexplained deduction', 'vault short',
+  ]
+SI_00003 = ['flare meaning', 'one flare value', 'flare conversion rate', 'define flare', 'flare worth',
+    'one flare internet', 'what flare',
+  ]
+SI_00004 = ['earn flares', 'collect flares', 'get flares', 'expiry date credits', 'flare lifetime',
+    'keep flares', 'unused flares', 'obtain credits', 'flares expire',
+  ]
+SI_00005 = ['balance', 'credits left', 'flares balance', 'vault balance', 'how much left', 'remaining flares',
+    'last until', 'buy with flares', 'enough credit', 'how long last', 'run out soon',
+  ]
+SI_00006 = ['buy flares', 'recharge', 'top up', 'topup', 'pay bill', 'buy credits', 'put credit',
+    'add paid flares', 'pay balance', 'purchase flares', 'charge card',
+  ]
+SI_00007 = ['send flares', 'gift friend', 'give credits', 'transfer credits', 'share flares', 'send gift',
+    'gift flares', 'pass flares', 'move flares', 'send someone', 'send to', 'gift',
+  ]
+SI_00008 = ['charged nothing received', 'debited failed', 'money taken', 'bank successful missing',
+    'paid credits missing', 'balance not updated', 'top up not reflected',
+  ]
+SI_00009 = ['incoming gift', 'claim gift failed', 'gift not received', 'friend sent', 'gift missing',
+    'accept gift error', "can't claim",
+  ]
+SI_00010 = ['usage', 'history', 'used data', 'data consumed', 'spent', 'where spent flares',
+    'call cost yesterday', 'past calls', 'usage details',
+  ]
+SI_00011 = ['vault', 'use vault', 'what vault']
+SI_00013 = ['receive gifts', 'claim gifts', 'allowed gift recipient', 'gift fee', 'gift limit',
+    'transfer rules', 'who can send', 'gifting work', 'gift eligibility', 'claim flares',
+  ]
+SI_00014 = ['gift reward', 'referral versus gift', 'send earn bonus', 'gifting worth', 'gift incentives']
+SI_00015 = ['sent gifts', 'previous gifts', 'gift history', 'gift recipients', 'last gift', 'who gifted',
+    'who sent',
+  ]
+SI_00017 = ['gift failed', 'wrong recipient', 'transfer failed', "can't send gift", 'gift not deducted',
+    'gift wrong number',
+  ]
+SI_00018 = ['vault loading', 'vault empty', 'open vault', 'vault error', 'vault stuck', 'vault spinner',
+    'vault not working', 'vault unavailable',
+  ]
+SI_00019 = ['wrong bill', 'unexpected charge', 'excess charge', 'overcharged', 'cost too much', 'charged twice',
+    'amount incorrect', 'AED charge', 'dispute statement',
+  ]
+SI_00020 = ['account hacked', 'stolen account', 'unauthorized transaction', 'help fraud account',
+    'unknown payment', 'account taken over', 'someone using', 'unfamiliar transaction',
+    'not authorized',
+  ]
+SI_00021 = ['payment problem', 'retry payment', 'card rejected', 'transaction failed', 'payment declined',
+    'pay error', 'payment not working', 'paying impossible',
+  ]
+SI_00022 = ['roaming', 'activate roaming', 'roaming off', 'disable roaming', 'roaming rates', 'enable roaming',
+    'turn on roaming',
+  ]
+SI_00023 = ['cards', 'payment methods', 'payment options', 'ways pay', 'cash', 'bank transfer', 'change card',
+    'add card',
+  ]
+SI_00024 = ['profile', 'personal details', 'update details', 'edit information', 'change email',
+    'edit birth date', 'delete account data', 'update id', 'emirates id',
+  ]
+SI_00025 = ['switch billing cycle', 'change yearly', 'switch annual', 'change monthly', 'billed per year',
+    'renew manually', 'renew plan now',
+  ]
+SI_00026 = ['plan', 'subscription', 'pause plan', 'cancel plan', 'current package', 'monthly annual',
+    'compare billing', 'contract', 'plan duration', 'subscription rules', 'how long subscribe',
+  ]
+SI_00027 = ['data limits', 'fair use', 'speed limit', 'slow down', 'unlimited data', 'measure data',
+    'throttling', 'speed cap',
+  ]
+SI_00028 = ['data finished', 'no data left', 'out of data', 'all gone', 'ran out', 'exhausted allowance',
+    'used up data', 'over allowance',
+  ]
+SI_00029 = ['add on', 'extra gb', 'add data', 'data pack', 'data boosters', 'extra minutes', 'more data']
+SI_00030 = ['privacy policy', 'data protection', 'consent', 'personal information', 'data copy',
+    'collect information', 'data policy', 'share information',
+  ]
+SI_00031 = ['payment history', 'last payment', 'transactions', 'previous purchase', 'when paid', 'amount paid',
+    'receipt', 'proof payment', 'last recharge',
+  ]
+SI_00032 = ['internet slow', 'mobile data broken', 'network down', 'signal', 'no internet', 'network coverage',
+    'one bar', 'connection lost', '5g issue',
+  ]
+SI_00034 = ['add SIM', 'new line', 'second SIM', 'extra number', 'maximum lines', 'multiple numbers',
+    'additional line', 'sim limit',
+  ]
+SI_00035 = ['sim', 'esim', 'replace sim', 'swap sim', 'move esim', 'new handset', 'transfer esim',
+    'change device',
+  ]
+SI_00037 = ['block line', 'lost phone', 'stolen sim', 'unblock number', 'suspend line', 'bar number',
+    'reactivate line', 'lost sim',
+  ]
+SI_00038 = ['choose number', 'change number', 'new number', 'custom number', 'VIP number', 'portability',
+    'port in', 'keep number',
+  ]
+SI_00039 = ['esim support', 'compatible devices', 'dual esim', 'how esim works', 'use esim', 'esim phone',
+    'what esim',
+  ]
+SI_00040 = ['sim activation', 'register sim', 'activate failed', 'sim no service', 'registration failed']
+SI_00041 = ['missing reward', 'prize never arrived', 'waiting for crate', 'bonus not received',
+    'missing points',
+  ]
+SI_00042 = ['marketing consent', 'marketing notifications', 'advertising', 'stop offers', 'promo sms',
+    'promotional messages', 'email deals',
+  ]
+SI_00043 = ['offers', 'deals', 'discount', 'new subscriber promotions', 'streak', 'earn rewards', 'loyalty',
+    'bonuses',
+  ]
+SI_00044 = ['refer friend', 'invitation validity', 'referral link expiry', 'referral rules', 'invite bonus',
+    'how referrals work',
+  ]
+SI_00045 = ['referred friends status', 'referral status', 'referral progress', 'invite reminder',
+    'friend joined', 'referral reward', 'resend invite', 'invited signed up', 'registration code used',
+  ]
+SI_00047 = ['request refund', 'money back', 'start refund', 'apply refund', 'want refund',
+    'get account refunded',
+  ]
+SI_00048 = ['face verification', 'scan failed', 'recognition failed', 'KYC problem', 'selfie', 'face mismatch']
+SI_00049 = ['sign in', 'login method', 'set up login', 'UAE pass', 'biometric login', 'login pin']
+SI_00050 = ['lost device recover', 'log in lost phone', 'account access stolen phone']
+SI_00052 = ['login error', "can't log in", 'app crash', 'app stuck', 'logged out', 'locked out',
+    'password problem', 'not receiving otp',
+  ]
+SI_00053 = ['event tickets', 'book tickets', 'book trip', 'admission', 'get ticket', 'buy ticket',
+    'reserve spot', 'attend event', 'VIP tickets',
+  ]
+SI_00054 = ['event problem', "can't attend", 'event cancelled', 'event called off', 'ticket denied',
+    'entry gate', 'venue problem', 'pass failed',
+  ]
+SI_00056 = ['world red bull', 'available experiences', 'experience overview', 'activities offered']
+SI_00057 = ['near me', 'local events', 'events today', 'events weekend', "what's happening", 'events nearby',
+    'in Dubai', 'calendar', 'events around',
+  ]
+SI_00058 = ['next release', 'new content', 'next drop', 'coming up', 'coming soon', 'what next',
+    'upcoming content',
+  ]
+SI_00059 = ['recommend events', 'suggest activity', 'pick experience', 'something to attend', 'things to do']
+SI_00060 = ['preferences', 'like sports', 'interests', 'set sports', 'favourite', 'follow team',
+    'personalise content',
+  ]
+SI_00061 = ['watch suggestions', 'what watch', 'recommend video', 'recommend show', 'suggest documentary',
+    'something watch',
+  ]
+SI_00062 = ['content blocked', 'video problem', 'playback issue', 'player error', 'watch failed', 'buffering',
+    'stream freezes',
+  ]
+SI_00063 = ['roaming pack', 'travel pass', 'countries covered', 'roaming coverage', 'internet abroad',
+    'international bundle',
+  ]
+SI_00065 = ['price', 'how much cost', 'call rates', 'per minute', 'sms charge', 'text cost',
+    'international calls', 'per gb', 'minutes per flare',
+  ]
+SI_00066 = ['buy plan', 'join mobile', 'subscribe', 'buy minutes', 'new package', 'purchase bundle',
+    'want plan',
+  ]
+SI_00067 = ["can't call", 'voice not working', 'outgoing calls blocked', 'cannot send sms', 'dial failure',
+    'text bounces', 'calls fail',
+  ]
+SI_00068 = ['contact agent', 'support', 'human', 'speak with someone', 'help', 'talk representative',
+    'customer care',
+  ]
+SI_00069 = ['who are you', 'who talking', 'human or AI', 'AI', 'bot', 'how know', 'why questions',
+    'source of information',
+  ]
+SI_00070 = ['ability', 'what do', 'able to do', 'capabilities', 'available services', 'can ask']
+SI_00071 = ['wrong answer', 'incorrect', 'not helpful', 'mistake', 'not right', 'misunderstood', "didn't ask"]
+SI_00072 = ['crate', 'delivery time', 'how many cans', 'physical reward', 'shipping']
+SI_00073 = ['redeem crate', 'claim cans', 'deliver crate', 'order cans', 'exchange energy drink']
+SI_00075 = ['auto renewal', 'renewal date', 'billing date', 'next renewal', 'automatically renew']
+SI_00076 = ['minutes left', 'remaining calls', 'call balance', 'talk time', 'minutes']
+SI_00077 = ['data balance', 'remaining data', 'internet left', 'gb', 'mb', 'data left']
+SI_00078 = ['roaming balance', 'remaining roaming', 'roaming data left', 'unused roaming data']
+SI_00079 = ['file complaint', 'log issue', 'support ticket', 'report fault', 'new complaint']
+SI_00080 = ['roaming destinations', 'supported countries', 'travel to', 'work in', 'country list',
+    'can use there',
+  ]
+SI_00082 = ['redeem points', 'rewards value', 'haul', 'exchange points', 'rewards worth']
+SI_00083 = ['sports', 'search videos', 'race', 'watch clips', 'television shows', 'highlights', 'play video']
+SI_00084 = ['search events', 'find class', 'find workshop', 'search experiences', 'look up activity']
+SI_00088 = ['switch language', 'speak language', 'in english', 'in arabic', 'language']
+SI_00089 = ['send invite', 'invite someone', 'invite friends', 'send referral link', 'invite to join']
+SI_00092 = ['crate progress', 'full crate', 'how many slots', 'slots left', 'cans collected',
+    'until next crate', 'complete crate',
+  ]
+SI_00093 = ['sms', 'text balance', 'messages left', 'texts remaining']
+SI_00094 = ['refund', 'refund status', 'refund policy', 'refund reference', 'time refund']
+SI_00095 = ['live', 'streaming live', 'cast tv', 'red bull tv', 'smart tv', 'watch television']
+SI_00096 = ['show ticket', 'my tickets', 'see tickets', 'already booked', 'retrieve booking', 'my pass']

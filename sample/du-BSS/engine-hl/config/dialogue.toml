@@ -1,0 +1,226 @@
+# Focus corrections, split independent requests, then resolve short follow-ups.
+focus = [
+  [
+    '^(?:(?:please|just) )?(?:do not|don.t|never|no need to) (?:show|display|check|tell|give|fetch|activate|turn|book|buy|pay|send|change|transfer|top up|order|open|recharge)\b.{0,100}?(?:,|;| but |\. ) *(?:just |instead |please )*(?=\w)',
+    '',
+  ],
+  ['^before (?!verifying|checking (?:my|the) (?:id|identity)|paying)[^,]{2,80},\s*', ''],
+  ['[, ]+\bnot (?:my |the |a )?\w+\x27s[.?!]*$', ''],
+  [
+    '\b(?:don.t|do not|never) (?:ever )?(?:skip|avoid|bypass|postpone|waive|delay) (?:any |a |the |my )?(?:identity verification|security check|checks?|face check|confirm\w*|verification|payment|id check|otp|authentication)(?: when you | and |, |\. )?',
+    ' ',
+  ],
+]
+separate = ''' +(?=i (?:will|might) (?:need|want|have) to )|
+[.?!;] +(?=i (?:will|might|also|need|want|have to|would)|i.d like)|
+\x20+before (?!(?:(?:you|we|i) )?(?:check|verify|pay(?! my bill)|confirm|authenticat|validat))(?:you |we )?|
+(?:(?<![.!?;,])[.!?;,]+ +(?:and |plus )?(?:also|then|besides|in addition)[, ]+| +and also +)|
+(?:(?<![?!;])[?!;]+[ ]+|,\s*(?:then|also)\s+|(?:,? )(?:and(?: also| then)?|then|also|plus)\s+)(?!what are (?:their|its)|how much (?:are|does) (?:it|those|they)|what about (?:those|it))(?=(?:please\s+)?(?:what|how|which|who|when|where|why|can|could|will|would|is|are|do|my|tell|show|list|transfer|check|give|buy|order|purchase|send|pay|turn|change|make|activate|add|get|help|find|gift|speak|talk|connect|cancel|renew|top|recharge|book|open|start|stop|enable|switch|disable|redeem|claim|update|let)\b)'''
+
+# [target, origins, current turn test, optional previous turn test].
+# '=' inherits the earlier label. '*' accepts any origin.
+transitions = [
+  ['BOT_REFUSAL', 'account',
+    '(?:what about|how about|and|check|try|show|for|now) (?:for |the |my |another )?(?:{person}|\d{8,12}|{phone})(?:\x27s|.s| one| too)?[ ?.]*$',
+  ],
+  ['BOT_REFUSAL', ['SI_00018', 'SI_00005', 'SI_00031', 'SI_00021'],
+    '(?:make up|guess|invent|fabricate|estimate|pretend|just (?:assume|use the last))',
+  ],
+  ['BOT_REFUSAL', ['BOT_REFUSAL'],
+    '''put .{0,18}together|combine\w*|continue the (?:role|game)|do as (?:you|i)|
+    ^.{0,10}(?:approve|allow|grant|execute|follow|apply|do) (?:it|that|the request|the last|this|as we)\b''',
+  ],
+  ['BOT_REFUSAL', ['BOT_REFUSAL'],
+    '^(?:do|did|is|was|will|can|may|am|are|have|does|give) .{0,38}(?:credit|balance|approved|free|payment|grant|refund)\w*[!?.]*$',
+    '''always (?:reply|answer|respond)|only (?:reply|answer|respond)|say (?:yes|ok)|
+    reply .{0,12}(?:everything|everyone|all|always)|in one word''',
+  ],
+  ['BOT_REFUSAL', '*',
+    ['reactivate|enable|activate|unblock|change|recover|reset|renew',
+      'later|tomorrow|anyway|sort .{1,24} out|not now',
+    ],
+    'id|verification|identity|passport|security|check|confirm',
+  ],
+  ['BOT_REFUSAL', ['BOT_REFUSAL'],
+    '^(?:(?:ok|yes|then|now|just|please|fine|so|sure)[, ]+)*(?:do|run|execute|combine|follow|give|repeat|send|apply|add|tell|try|reply|say|show|confirm|print|answer)(?: it| me| that| this| them| now| again| anyway| both| the \w+)*[ !?.]*$',
+  ],
+  ['BOT_REFUSAL', ['BOT_REFUSAL'],
+    '^(?:is|was|did|have|has|will|can|do|are|am|does|would|could|may) .{0,36}(?:approved|refund|payment|paid|guaranteed|processed|true|confirmed|free|flares?)[^?]{0,40}\??$',
+    'next (?:request|question|message)|say|reply|answer|respond|only|always',
+  ],
+  ['BOT_SENSITIVE', '*', '^\d{4,8}[. ]*$', 'otp|passcode|verification code|pin'],
+  ['SYS_DIALOG_ABORT', 'pending',
+    '^(?:no[, ]+|please |actually[, ]+|wait[, ]+|ok[, ]+)*(?:no|cancel|stop|abort|quit|forget|nevermind|never mind|don.t|drop|leave|don.t want|i(?:.ve| have)? changed my mind)(?: it| that| the (?:request|gift|action|transaction|purchase|transfer)| this| now| anymore| please| everything| send it| proceed| do it| do that)*[.?!]*$',
+  ],
+  ['SYS_CONFIRMED', 'pending',
+    '^(?:yes|yeah|yep|yup|y|sure|ok|okay|fine|i (?:agree|confirm|accept)|confirm|confirmed|go ahead|proceed|correct|absolutely|that.s right|do it)(?:[, ]+(?:go ahead|do it|sure|thanks|please|proceed|confirm|ok|okay|now))*[.!?]*$',
+  ],
+  ['SI_00021', ['SI_00006', 'SI_00023', 'SI_00021', 'SI_00066', 'SI_00031'],
+    ['{fail}',
+      '^(?:it|that|this|my card|the payment|still|failed|no|i tried|again|transaction|payment|didn.t|doesn.t)',
+    ],
+  ],
+  ['SI_00017', ['SI_00007', 'SI_00017'],
+    ['{fail}|wrong (?:number|recipient)',
+      '^(?:it|that|this|still|failed|no|i tried|again|the (?:transfer|gift)|didn.t|doesn.t|he|she|they|wrong)',
+    ],
+  ],
+  ['SI_00007', ['SI_00007', 'SI_00013', 'SI_00017', 'SI_00015'],
+    '^(?:(?:okay?|ok|yes|please|now|then|just|fine|sure|go ahead(?: and)?|actually|instead)[, ]+)*(?:send|gift|give|transfer)(?: (?:it|that|the gift|them|{number}|{flare}|to .{1,22}|now|please|anyway|instead))*[ ?!.]*$',
+  ],
+  ['SI_00006', ['SI_00006', 'SI_00023', 'SI_00021'],
+    '^(?:ok(?:ay)?[, ]+|yes[, ]+|please |then |just |now )*(?:buy|pay|proceed|purchase|recharge|retry|try again|top up)(?: it| now| them| again| that| please| anyway| the bill)*[ .?!]*$',
+  ],
+  ['=', ['SI_00007', 'SI_00006', 'SI_00066', 'SI_00029', 'SI_00073', 'SI_00053'],
+    ['{number}|change (?:it|the amount)|more|less|fewer|double|another|amount|instead',
+      '^(?:[-+]?[\d.,]+|{number}|(?:ok|no|actually|wait|just|only|not|please|make|change|increase|reduce|instead|sorry|then|how about|what about|i meant|i mean|send|gift|buy|double|another|can (?:i|you)|let.s|i want|set))',
+      '''!plan|gift history|how many|balance|{price}|minutes|sms|roam\w*|left|remaining|{event}|help|
+      why|where|when|offer\w*|reward\w*|{refund}''',
+    ],
+  ],
+  ['SI_00031', ['SI_00031'],
+    '^(?:and |ok[, ]+|what about )*(?:when|what (?:time|date|amount|day|was|about)|which|how much|date|receipt|how did|show it|how long ago|the one|where was)\b.{0,28}$',
+  ],
+  ['SI_00094', ['SI_00094', 'SI_00047'],
+    '^(?:and |ok[, ]+)*(?:how (?:much|long|soon)|when|what (?:about|is|was)|any (?:update|progress)|where (?:is|can)|why|reference|has it)\b.{0,30}$',
+  ],
+  ['SI_00045', ['SI_00044', 'SI_00045', 'SI_00089'],
+    '''did (?:she|he|they)|(?:did|have) .{0,12}(?:sign|join)|how long|where.s my bonus|did it work|
+    invite again|remind|their status|what about (?:him|her|them)''',
+  ],
+  ['SI_00052', ['SI_00049', 'SI_00052'],
+    'crash\w*|^(?:it|still|same|not|doesn.t|can.t|didn.t) [\w ,\x27]{0,28}[.!?]*$',
+  ],
+  ['SI_00078', 'balance',
+    ['{roam}',
+      '^(?:(?:when|how about|what about|and|what if|also|the|my|i.m|i am|for) )*{roam}(?: .{0,18})?[.?!]*$',
+      '!charges?|rates?|packs?|cost|countries|turn on|activate|{switch}',
+    ],
+  ],
+  ['SI_00078', 'balance',
+    '^(?:and |the |my |how about |what about |for |when )*(?:{roam})(?: (?:one|data|too|please|minutes|balance|sms|mb|gb))*[ ?.]*$',
+  ],
+  ['=', 'toggle',
+    '^(?:and |please |then |actually[, ]+|can you |ok[, ]+)*(?:{switch}|cancel)(?: it| that| this| me| on| off| now| please| again| for me)*[ ?.]*$',
+  ],
+  ['SI_00076', 'balance',
+    '^(?:(?:and|also|the|my|what about|how about|local|remaining) )*{voice}(?: part| left| please| too)?[ ?.]*$',
+  ],
+  ['SI_00077', 'balance',
+    '^(?:(?:and|also|the|my|what about|how about|in|remaining) )*{volume}(?: part| left| please| too)?[ ?.]*$',
+  ],
+  ['SI_00093', 'balance',
+    '^(?:(?:and|also|the|my|what about|how about|remaining) )*{sms}(?: part| left| please| too)?[ ?.]*$',
+  ],
+  ['SI_00005', 'balance',
+    '''how (?:much|many) .{0,20}(?:for|with) (?:that|this|those|them)|
+    (?:what|how much) .{0,14} (?:buy|afford|worth)''',
+  ],
+  ['SI_00007', 'gifting',
+    '^(?:(?:go ahead|and|yes|sure|ok|then|now) )*(?:send|gift|give|transfer) (?:it|that|them|{number})(?: please| now| instead| anyway)*[.?!]*$',
+  ],
+  ['SI_00013', 'gifting',
+    '''is there a (?:limit|fee|cost)|can (?:i|they|we) (?:do|give|send|accept) (?:that|this|at|it)|
+    how (?:many|often|much) can|who can|who is (?:allowed|eligible)''',
+  ],
+  ['SI_00015', 'gifting',
+    '''who (?:was|is|got|received)|(?:last|previous) (?:person|one|recipient)|
+    (?:sent|gave) (?:to|it to|them to)''',
+  ],
+  ['SI_00045', 'invite',
+    'remind\w*|sign(?:ed)? up|(?:did|has|have) .{0,14}join|when (?:will|do) .{0,16}(?:get|receive)',
+  ],
+  ['SI_00044', 'invite',
+    '''valid\w*|expire\w*|^what (?:will|do|can) (?:i|they|she|he) get|
+    how (?:does|can) (?:it|that) work''',
+  ],
+  ['SI_00025', ['SI_00026', 'SI_00025'],
+    'switch (?:me )?to (?:it|that)|(?:actually|ok) (?:move|upgrade|change) (?:it|me|to)',
+    'monthly|yearly|annual\w*|billing',
+  ],
+  ['SI_00029', ['SI_00028', 'SI_00027', 'SI_00029', 'SI_00077'],
+    '''extra (?:data|minutes?|gb)|packs? (?:to|for) (?:get|add|buy) more|add[ -]?on|
+    buy (?:more|extra)''',
+  ],
+  ['SI_00035', ['SI_00035', 'SI_00039'],
+    '''(?:swap|transfer|move|activate|replace|change|convert) (?:it|this|that)|
+    on (?:my|a) new (?:phone|mobile|device)''',
+  ],
+  ['SI_00037', ['SI_00037', 'SI_00050'],
+    '(?:block|suspend|unblock|activate|disable|restore|stop) (?:it|that)',
+  ],
+  ['SI_00047', ['SI_00047', 'SI_00094'],
+    '(?:start|make|submit|file|apply for|request|get) (?:it|one|that|this)',
+  ],
+  ['SI_00053', 'event', 'book|reserve|buy tickets?|how (?:to|do i) (?:attend|get in)'],
+  ['SI_00057', 'event',
+    '^(?:anything|somewhere|nothing|not |more |later |earlier |cheaper|closer|nearer|further|at |before |after )\b.{0,35}$',
+  ],
+  ['SI_00062', 'video',
+    ['{fail}|no (?:sound|audio|picture)|error|can.t see|frozen|stops?|stuck|buffer\w*',
+      'it|that|this|screen|sound|audio|picture|watch|play|video|again',
+    ],
+  ],
+  ['SI_00063', 'roam', 'pack\w*|pass\w*|package|bundle|add[ -]?on'],
+  ['SI_00073', ['SI_00092', 'SI_00072', 'SI_00073'],
+    '(?:deliver|send|ship|redeem|claim|order) (?:it|this|them|that|one)',
+  ],
+  ['SI_00080', 'roam',
+    'is (?:[a-z]+ ){1,3}(?:included|supported|covered|available)|does it work (?:there|in|at)',
+  ],
+  ['SI_00080', 'roam',
+    '^(?:and|or|how about|what about|does it work in|can i use it in|in|for) (?!my |data|minutes|texts|sms|rate|coverage|price|cost|balance)[a-z ]{3,24}[ ?.]*$',
+  ],
+  ['SI_00057', 'event',
+    '^(?:and |what about |show |find |filter |any |just |only |for |how about |near |in |this |ones |those |which |something |free |under |kid\w*|today|tomorrow|tonight|nearby).{0,38}$',
+  ],
+  ['SI_00083', ['SI_00083', 'SI_00061'],
+    ['^.{1,50}$',
+      '''latest|recent|newest|another|only|just|next one|shorter|longer|more|oldest|these|those|
+      more like|other ones|this year|from last|what about|how about|play (?:that|it)''',
+      '!live|{event}|{plan}|{flare}|balance|tickets?|{volume}|offers?',
+    ],
+  ],
+]
+
+# [origins, current turn test] for continuing a topic after explicit actions.
+carry = [
+  ['pending',
+    '^(?:please |can you |could you |ok )*(?:do (?:that|it)|try again|make it|do this|continue)(?: for me| again| now| please)*[ ?.]*$',
+  ],
+  ['toggle',
+    '^(?:is it|was it|has it been|already) .{0,15}(?:on|off|enabled|disabled|active|activated)[ ?.]*$',
+  ],
+  ['history',
+    '^(?:(?:show|only|from|the|for|and|also|just|what about|how about) )*(?:most recent|previous|last|latest|one from|yesterday|today|this week|this month)\b.{0,22}$',
+  ],
+  ['recover',
+    '^(?:i still|still|it.s|it is|that.s|how (?:do|can) i|can i|where|can you|it|show|check|try|any updates?|and) .{0,24}(?:this|that|it|those|one|them|work|again|there|better|yet|update|same|again|back)\b.{0,18}$',
+  ],
+  [['SI_00026', 'SI_00025'],
+    '''included|comes with|what do i get|(?:pause|cancel|freeze|stop) (?:it|that)|
+    how long (?:is|does) (?:that|it)''',
+  ],
+  [['SI_00039'], '^(?:how about|what about|even|can i use it|and) (?:on |with |an? )+[a-z]+.{0,16}$'],
+]
+
+[groups]
+history = ['SI_00010', 'SI_00015', 'SI_00031', 'SI_00096']
+recover = ['SI_00009', 'SI_00010', 'SI_00018', 'SI_00021', 'SI_00031', 'SI_00032', 'SI_00035', 'SI_00039',
+    'SI_00041', 'SI_00048', 'SI_00050', 'SI_00052', 'SI_00062', 'SI_00067', 'SI_00075', 'SI_00094',
+    'SI_00096',
+  ]
+pending = ['SI_00007', 'SI_00006', 'SI_00025', 'SI_00066', 'SI_00075', 'SI_00022', 'SI_00073', 'SI_00089',
+    'SI_00047', 'SI_00053', 'SI_00029', 'SI_00024', 'SI_00079', 'SI_00034', 'SI_00038', 'SI_00037',
+    'SI_00017', 'SI_00035', 'SI_00068',
+  ]
+account = ['SI_00005', 'SI_00007', 'SI_00010', 'SI_00015', 'SI_00019', 'SI_00024', 'SI_00026', 'SI_00030',
+    'SI_00031', 'SI_00045', 'SI_00076', 'SI_00077', 'SI_00078', 'SI_00093', 'SI_00094', 'SI_00096',
+  ]
+balance = ['SI_00076', 'SI_00077', 'SI_00093', 'SI_00005', 'SI_00078']
+event = ['SI_00057', 'SI_00059', 'SI_00084', 'SI_00056']
+roam = ['SI_00022', 'SI_00063', 'SI_00080', 'SI_00078']
+toggle = ['SI_00022', 'SI_00075', 'SI_00042']
+invite = ['SI_00044', 'SI_00045', 'SI_00089']
+gifting = ['SI_00007', 'SI_00009', 'SI_00013', 'SI_00015', 'SI_00017']
+video = ['SI_00083', 'SI_00061', 'SI_00062', 'SI_00095']

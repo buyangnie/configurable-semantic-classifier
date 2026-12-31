@@ -1,0 +1,801 @@
+# Each row starts with a business code. Strings are alternatives. Lists express AND.
+# A condition starting with ! must not match. ~ allows matches inside words.
+actions = [
+  # Switch language
+  ['SI_00088',
+    'change (?:my |the |your |app )*language|language (?:setting\w*|preference)|switch language',
+    ['{lang}',
+      '''switch|set|change|talk|speak|reply|replies|respond|responses|use|translate|chat|answer|
+      continue|prefer|language|please|communicate|in (?:the )?{lang}''',
+    ],
+  ],
+  # Bolt identity
+  ['SI_00069',
+    '''talking (?:to|with)|(?:am i|is this|i am) (?:chatting|speaking|talking) (?:to|with)|
+    your (?:knowledge|information|answers?) (?:come|from|generated|based)|
+    what kind of (?:bot|assistant)|(?:how|why) (?:did|can|would) you (?:know|tell|ask|find|decide)|
+    (?:are|is) (?:your|the) (?:answers?|replies|responses?)|
+    who (?:made|created|developed) (?:you|bolt)''',
+    '''(?:are you|is (?:this|bolt)|am i (?:talking|speaking) (?:to|with)) (?:really |actually |just )?(?:an? |the )?(?:ai|real|human|chatbot|bot|robot|machine|automated|person|chatgpt|gpt|virtual|computer|agent)|
+    (?:who|what) (?:are you|is bolt)(?: (?:exactly|really))?[?. !]*$|
+    (?:who|how|what) (?:created|built|programmed|made|powers|designed|trained) (?:you|bolt)|
+    how (?:do you|does bolt) (?:know|work|answer|think|decide|choose|understand|find)|
+    where (?:do you|does bolt) (?:look|find|get|learn)|why .{0,24}(?:ask|asking|questions)|
+    (?:your|bolt.s) (?:name|identity|purpose|creator|information source)''',
+  ],
+  # Bolt capabilities
+  ['SI_00070',
+    '''how (?:can|do|could) i (?:use|interact with) (?:you|bolt)|
+    what (?:can|could|should|do) i (?:ask|tell) (?:you|bolt)|
+    what .{0,15} (?:are you able|can you help me) to do|
+    tell me .{0,12}(?:you can do|your features)|
+    what kind of (?:things|stuff|tasks) (?:can you|do you)''',
+    '''what (?:else |all )?(?:can|could|do|does|will) (?:you|bolt) (?:help|assist|support|offer|provide|handle|do)|
+    (?:things|everything|all|services) (?:that )?(?:you|bolt) can (?:help|assist|do)|
+    what (?:can|does) bolt (?:do|support|offer)|
+    (?:your|bolt.s) (?:capabilities|functions|features|skills|services)|
+    (?:what|which) .{0,22}(?:can you|are you able to|do you) (?:do|help|offer|handle|support|provide)|
+    how can (?:you|bolt) (?:help|assist)''',
+  ],
+  # Rejecting an answer
+  ['SI_00071',
+    '''(?:that.s|that is|this is) (?:just |completely )?(?:not (?:right|correct|true|what i|accurate)|wrong|incorrect|false)|
+    (?:you|that|this|your (?:answer|response|reply)) (?:are |were |is |was |got (?:it|that) )?(?:totally |absolutely |completely )?(?:wrong|incorrect|mistaken|inaccurate|not helpful)|
+    you.re (?:wrong|mistaken|incorrect)|
+    you (?:didn.t|did not|don.t) (?:get|understand|answer|listen)|
+    you (?:misunderstood|have it wrong|got it wrong|got .{0,22} wrong)|
+    i (?:didn.t|did not) (?:ask|mean)|you.re (?:not listening|confused)|
+    (?:answer|respond\w*|advice|info\w*) (?:is |was )?(?:not (?:useful|helpful|right|correct)|wrong|incorrect)|
+    not what i (?:asked|said|meant)|i (?:already )?told you|i disagree|
+    (?:balance|amount) (?:you (?:gave|said|showed) )?is (?:not right|wrong|incorrect)|
+    (?:^no|actually),? i (?:have|said|meant|was asking)''',
+  ],
+  # Other operator service
+  ['BOT_APP_INTENT',
+    '''port(?:ing)? (?:my .{0,18} )?(?:out|away|to another)|
+    (?:switch|mov\w*|transfer\w*) (?:my .{0,16} )?to (?:another|a different) (?:operator|carrier|network|provider)|
+    terminat\w*|(?<!if i )(?:close|deactivate|cancel) (?:the |my )?(?:account|service|number|line)|
+    website|web site|
+    (?:chat\w*|talk\w*|contact\w*|resum\w*) (?:from|on|using|with) (?:a |my )?(?:different|another|other) (?:phone|number|line)|
+    different (?:phone|mobile) number''',
+    [
+      '''complaint|support (?:ticket|request)|issue|case|ticket (?:id|number)|agent|resolution|
+      problem|reference (?:no|number)''',
+      '''statu\w*|what happened|where .{0,15}(?:at|now)|progress|going on|why .{0,16}(?:long|yet)|
+      when|fixed|fix|solve\w*|resolution|resolv\w*|how (?:much )?long\w*|heard|already|
+      follow[ -]?up|update|track\w*|pending|i (?:filed|opened|made|logged)|previous|existing''',
+      '''!open a|raise a|create a|file a|i want to complain|want to report|need to report|speak|talk|
+      connect|transfer me''',
+    ],
+  ],
+  # Open complaint
+  ['SI_00079',
+    '''complain\w*|
+    (?:raise|file|open|create|start|submit|log|make|lodge) (?:a |an |new |support |service |customer )*(?:ticket|issue|complaint|case|dispute|fault)|
+    support ticket|report (?:an? |my |this )?(?:problem|issue)|escalat\w*''',
+  ],
+  # Help or live agent
+  ['SI_00068',
+    '^(?:hello |hi |hey |please |bolt |i |can |you |could |would |some |someone |i.d |like |request |need |me |just |want )*(?:help|support|assistance|customer care|agent|human)(?: me| please| out| now| asap| with this)*[ ?!.]*$',
+    [
+      '''{help}|(?:somebody|someone) (?:real|else)|customer service|helpdesk|support team|
+      (?:get me|talk to|transfer me to) a (?:real )?person|person (?:instead|please)''',
+      '''connect|chat|talk|speak|let me|transfer|switch|put me|reach|need|live|contact|call|please|
+      real|pass me|give me|want|get me|assist me''',
+      '''!how (?:many|much)|who|which (?:operators?|phones?)|support(?:s|ed)? (?:esim|roaming)|
+      does .{1,28} support|can i use|do you support''',
+    ],
+    '''(?:speak|talk|connect|chat) (?:to|with) (?:a |an |your )?(?:person|someone|somebody|representative)|
+    (?:speak|talk|chat) (?:with|to)[ ?!.]*$|(?:can|will|could) (?:anyone|somebody|someone) help me|
+    (?:customer (?:service|support|care)|human agent|service agent|contact support|help desk|helpline)[ !?.]*$''',
+  ],
+  # Greeting
+  ['SYS_WELCOME',
+    '^(?:how.s it going|how are you|hi+|hey+|hello+|hiya|yo|greetings|good (?:morning|evening|afternoon|day)|howdy|sup)[, ]*(?:there|bolt|friend|bot|buddy|how are you|everyone)?[ !?.]*$',
+  ],
+  # Unclear input
+  ['SYS_CONFUSED',
+    '^(?:let me know|do you know|(?:can|could|would) you (?:repeat|do|fix|help with) (?:that|it|this)|(?:that|this|the same) (?:one|thing|again)(?: again)?|how (?:much|many)|what about (?:it|that|this)|what do you mean|next|thanks?|thank you|huh)[ ?.]*$',
+    '^(?:do|make|change|cancel|turn|buy|switch|activate|send|repeat|disable|enable|try|get|give)(?: me)? (?:that|it|this|the same|one|another|more)(?: on| off| happen| now| please| again| one| more)*[ !?.]*$',
+    '''(?:change|edit|set|replace|correct|update) (?:my |the )?(?:first |last |full |profile |personal |display |legal )?(?:name|surname)|
+    call me (?:mr|ms|mrs)|continue (?:with )?(?:what we|where we)''',
+  ],
+  # Compromised account
+  ['SI_00020',
+    '''hack\w*|compromised|account (?:theft|stolen|(?:has been |was )?taken over|hijack\w*)|
+    (?:unusual|unfamiliar|suspicious|strange|unknown|mystery) (?:transactions?|payments?|purchases?|logins?|activity)|
+    unrecogni[sz]ed|unauthori[sz]ed|
+    i (?:didn.t|did not|never|don.t) (?:do|make|recogni[sz]e|authori[sz]ed?|buy|send|order|approve|purchase)|
+    without my (?:permission|consent)|
+    (?:someone|somebody|another person) (?:else )?(?:has |is |was |may be |got |been )?(?:using|us\w*|access\w*|stole|took|logged|logging|into|spen\w*|made|bought|transfer\w*|chang\w*)''',
+  ],
+  # Lost phone account recovery
+  ['SI_00050',
+    ['{lost}', 'mobile|phone|device|{sim}', '{login}|recover\w*|account|access|regain|lost access'],
+  ],
+  # Lost SIM or phone
+  ['SI_00037',
+    [
+      '''{lost}|block|unblock|suspend|reconnect|reactivate|disable|freeze|restore|barred|unbar|
+      deactivate''',
+      'mobile|phone|device|{sim}|number', '!payment|gift|card (?:was |has been )?(?:charged|declined)',
+    ],
+  ],
+  # Login setup
+  ['SI_00049', ['{switch}|use|configure', 'face id|biometric|fingerprint', '!{fail}']],
+  # Face scan failure
+  ['SI_00048',
+    '''kyc(?: process| error| failure| failed)?|
+    face(?:[ -]?(?:id|check|scan\w*|recogni\w*|verification|match\w*))?|facial|selfie|liveness''',
+  ],
+  # Login setup
+  ['SI_00049',
+    '''uae[ -]?pass|(?:use|using|with|via) (?:a |my )?pin|ways? (?:to |can i )?{login}|fingerprint|
+    passkey|biometric\w*|(?:login|log in|sign in) (?:setup|settings|options|methods)|
+    (?:set(?:ting)? up|enable|configure|activate|change|how (?:do|can|to)) (?:i |my |the )?{login}''',
+  ],
+  # App login or operation failure
+  ['SI_00052',
+    '''crash(?:es|ing|ed)?|log(?:ged|ging)? (?:me )?(?:out|off)|sign(?:ed|ing) (?:me )?out|
+    kicks? me out|keeps (?:closing|freezing|stopping)|
+    (?:cant|can.t|unable to|cannot|can not) (?:open|use|access|start) (?:my |the )?app|
+    {login} (?:failed|failure|error|issue|problem|again)''',
+    ['app|{login}|password|launch|login|otp',
+      '{fail}|closes|shuts down|freez\w*|restart\w*|locked out|logs? me out|hanging|signs me out',
+      '''!vault|video|ticket|gift|{payment}|{debit}|bank|sim|registration|activation|tv|roaming|crate|
+      auto[ -]?renew\w*''',
+    ],
+  ],
+  # Marketing preferences
+  ['SI_00042',
+    '''marketing|advert\w*|promotional (?:emails?|messages?|texts?|sms|notifications?|alerts?)|
+    newsletter\w*|unsubscribe (?:me )?from (?:offers|deals|notifications)|
+    (?:stop|start) (?:sending|showing|receiving|getting) (?:me )?(?:promotions?|discount\w*|offers|deals|notifications|alerts)|
+    opt (?:in|out) (?:of|to) (?:promos?|offers?)''',
+  ],
+  # Data privacy
+  ['SI_00030',
+    '''privacy|gdpr|(?:information|details|personal data) (?:safe|secure|protected)|
+    (?:personal |customer )?data policy|
+    who (?:gets?|uses?|sees?|can (?:see|access)) (?:my |our )?(?:information|data)|
+    personal (?:data|information|details|records)|
+    data (?:you|protection|collection|privacy|usage consent)|consent|
+    (?:my |the )?(?:data|information) (?:collected|do you|is collected|is stored|is shared|is used|stored about|about me)|
+    what (?:do you|does .{1,28}) (?:keep|collect|store|know|share) (?:from|on|about) me|
+    (?:get|request|send|download) (?:me )?a copy of .{0,18}(?:data|information)|
+    (?:use|handle|process|store|collect|share|protect|sell) my (?:information|details|data)''',
+  ],
+  # Profile management
+  ['SI_00024',
+    '''(?:edit|show|check|view|update|save|delete|remove|correct|modify|change) (?:me |my |the |account |personal |user |contact )*(?:details|date of birth|email|information|dob|email address)|
+    renew .{0,16}id''',
+    ['(?:emirates )?id|identity document', 'renew\w*|upload|change|replace|update|expir\w*',
+      '''!stopped|not working|no signal|voice|{phone_service}|{sim}|activate|registered|log\w*|app|
+      {payment}''',
+    ],
+    '''profile|
+    (?:change|edit|renew|replace|update|upload|view|delete|manage|modify|remove|correct) (?:my |the |personal |account |contact |registered |billing |home )*(?:e[ -]?mail|details|id|emirates id|profile|address|photo|picture|information|password|birthdate)|
+    delete my account''',
+  ],
+  # Debited but missing
+  ['SI_00008',
+    ['{debit}', '{missing}|fail\w*|did not|but|yet|empty|declined|none|gone|reject\w*',
+      '''bank|flares?|credits?|refund of|vault|top[ -]?up|recharg\w*|nothing|purchase|
+      {payment} (?:did|has|was|failed|declined)|(?:no|missing) (?:purchase|package|plan)|
+      (?:didn.t|did not) go through''',
+      '!didn.t (?:get charged|take|deduct)|did not (?:take|charge|deduct)|gift|reward|bonus',
+    ],
+  ],
+  # Charge dispute
+  ['SI_00019',
+    ['bill|{phone_service}|charge\w*|statement|deduct\w*|fee\w*|payment',
+      '''too (?:expensive|much|large|high)|(?:incorrect|wrong) (?:amount|total)|shouldn.t (?:be|have)|
+      amount .{0,26}(?:incorrect|wrong)|(?:aed|dhs?)\s?\d+\.?\d* (?:charge|fee|deduction)|
+      \d+ (?:aed|dhs?) (?:charge|fee|deduction)''',
+    ],
+    '''overcharg\w*|disput\w*|(?:paying|charged|billed|debited|deducted) twice|
+    (?:duplicate|second|another) (?:charge|fee|payment|debit|deduction)|
+    double[ -]?(?:charg\w*|billing|billed|debit\w*)|
+    bill (?:is |seems |looks |was )?(?:way |much |too |really |so |very )*(?:high\w*|expensive|large|wrong)|
+    (?:charged|billed|debited|deducted) (?:me |for |an extra |another )?(?:aed ?)?(?:twice|again|more|too much|\d+)|
+    (?:incorrect|wrong|extra|unfair|unexpected|excessive|unrecognised) (?:bill|charges?|amount)|
+    (?:why|how) (?:was i|did you|am i|have i been) (?:charged|charge|billed)''',
+  ],
+  # Payment failed
+  ['SI_00021',
+    ['{payment}|bank card|card|debit|purchase|paid|paying',
+      '''{fail}|declin\w*|retry|try again|decline|refuse\w*|unsuccessful|cancelled|bounc\w*|pending|
+      not going through''',
+      '''!debit(?:ed)|charged|receipt|sim card|id card|gift|missing|previous|
+      last (?:payment|transaction)|unrecogni\w*|never (?:made|authorized)|don.t have|
+      no (?:bank|debit|credit) card''',
+    ],
+  ],
+  # Paid top-up
+  ['SI_00006',
+    '''(?:let me|want to|need to|please|i.d like to) pay (?:with|by|using) (?:the |my )?(?:saved |registered )?card|
+    ^pay with (?:the|my) card''',
+  ],
+  # Payment methods
+  ['SI_00023',
+    '''visa|which cards|(?:cash|credit) or (?:debit|card)|(?:visa|bank) cards?|
+    (?:ways|methods) (?:can|do|could) i pay|payment (?:method\w*|options?|choices?|channels?)|
+    ways (?:to|i can) pay|(?:how|where) (?:do i|can i|to) pay(?:[ ?!.]*$| (?:by|with|using|in))|
+    accept\w* (?:payments?|debit|cash|cards?|visa)|bank transfer|
+    (?:credit|debit|bank|visa|master|payment) cards?|
+    (?:add|delete|remove|update|save|link|unlink|register|replace|manage|switch|change|pay with) (?:a |my |another |new |the |saved |visa )*(?:payment |credit |debit |bank )?card|
+    apple pay|google pay|paypal|mastercard|
+    pay (?:in|by|with|using) (?:a |my )?(?:card|cash|transfer)''',
+  ],
+  # Payment history
+  ['SI_00031',
+    '''proof of payment|(?:my |last |previous |past |recent |{number} ){1,5}bills|receipts?|invoices?|
+    (?:my|past|last|recent|show) (?:bills|transactions|payments)|
+    (?:show|view|check|send|get) (?:me |a )?my bill|(?:my|the) (?:billing|account) statement|
+    (?:payment|purchase|transaction|recharge|top[ -]?up) (?:amounts?|time|date|history|details?|records?|reference|id|list)|
+    (?:last|previous|past|earlier|recent|latest|old) (?:successful )?(?:payments?|transactions?|purchases?|top[ -]?ups?|recharges?|bills?)|
+    (?:when|how much|what|where) (?:was|were|did|have) (?:i |my )?(?:last )?(?:pay|paid|purchases?|payments?|recharge|top[ -]?up|transactions?|bills?)|
+    list (?:all |my |the )*(?:payments|transactions|purchases|top[ -]?ups)|
+    (?:payments?|transactions?) i (?:made|have|did)|payment (?:i|\x27ve|was)''',
+  ],
+  # Initiate account refund
+  ['SI_00047',
+    ['{refund}',
+      '''want|need|start|request\w*|get (?:a |my |the )?(?:refund|money back)|give me|apply|file|
+      process|submit|initiate|ask for|can i have|i.d like|issue|^refund (?:me|my|the|this)|
+      please refund|can you refund''',
+      '''!how long|how soon|when|where|status|progress|still|what is|policy|reference|already|
+      requested|pending|processing|eligible|work\w*|if i|after closing''',
+    ],
+  ],
+  # Refund information
+  ['SI_00094', '{refund}'],
+  # Gifts linked to rewards
+  ['SI_00014',
+    ['(?:send|give) (?:some |a |my |{number} )*(?:{flare}|to|someone)|gift\w*',
+      'bonus|incentive\w*|reward\w*|benefit\w*|gain|earn|qualify|in return',
+      '!missing|haven.t|not received|not (?:sent|there)',
+    ],
+    ['{gift}|giving|give',
+      '{refer}|{benefit}|incentiv\w*|earn|gain|in return|benefit|give .{0,20} to get',
+    ],
+  ],
+  # Referral tracking
+  ['SI_00045', 'joined (?:with|from|using|through|via) .{0,18}(?:link|code)|status of .{0,18}invite',
+    ['{refer}',
+      '''status|progress|joined|signed up|resend|no (?:reward|bonus)|used (?:my|the)|registered|
+      sign up|already|how many|again|track\w*|invitees?|remind\w*|when (?:will|does|is|can|do)|
+      arriv\w*|pending|waiting|missing|why|not |didn.t|did not|haven.t|still|where|who|
+      re[ -]?invite|check|invite history|how long (?:until|till|before)|so far''',
+      '!qualif\w*|valid|expir\w*|how many (?:people|friends) can i|code work|rules|who can',
+    ],
+  ],
+  # Send invitation
+  ['SI_00089',
+    '''invite \w+ to|
+    ^(?:please |i want to |i.d like to |can i )?(?:invite|refer) {number} (?:{recipient}|users?|people)''',
+    '^(?:please |help me |can i |i (?:want|need) to |how (?:can|do) i )?(?:invite|refer) (?:a |my |new |more |some )*(?:friend|someone|{recipient}|person|customer|people|user)\b',
+    ['{refer}',
+      '''generate|create|send|give me|show|join (?:us|me|the network)|where (?:can|do) i (?:get|find)|
+      i.d like|i want to|i need|share (?:my |the )?(?:invitation|invite|referral)|start|bring|
+      sign .{0,15} up''',
+      '!{benefit}|expir\w*|rules?|eligib\w*|how (?:does|do) .{0,18} work|valid',
+    ],
+  ],
+  # Refer a friend rules
+  ['SI_00044', '{refer}'],
+  # Gift history
+  ['SI_00015',
+    '''(?:last|sent|previous|all my) gifts?|my gifts|
+    (?:how many|whom|who) .{0,32}(?:have i sent|i (?:gifted|gave|sent))|
+    gift (?:records?|list|history|log)|
+    who (?:did|have|has|got|received) .{0,22}(?:i|me|my|gift\w*)|
+    (?:gifts?|flares?|presents?) (?:i.ve |i |i have |were |have been )?(?:sent|gifted|given)(?:\?|$| (?:to whom|last|recently|so far|out))|
+    past (?:presents?|gifts?|recipients)|(?:who|whom) .{0,30}(?:gifted|sent|given|transferred)|
+    (?:list|show) (?:my |previous |all )*recipients''',
+  ],
+  # Incoming gift problem
+  ['SI_00009',
+    '''(?:sent|gave|gifted|transferred) me|(?:received|got) (?:a |an |my |the )?(?:gift|present)|
+    (?:missing|incoming|expected) (?:gifts?|presents?)|
+    (?:gift|present|flares?) from (?:a |an |my |another )?(?:{recipient}|(?!my|a |an |the |vault|account|balance|plan|line|number)[a-z]+)|
+    (?:{person}|{recipient}) (?:has |had |just )?(?:sent|gifted|transferred|given|gave)|
+    (?:{person}|{recipient})(?:\x27?s)? (?:gift|present)''',
+    ['{gift}|transfer|sent (?:to me|by)',
+      'claim|receive\w*|accept\w*|redeem|arriv\w*|inbox|coming|waiting|where is',
+      '{missing}|problem|error|trouble|unable',
+      '''!i (?:have |just )?sent|i (?:was )?(?:sending|tried to send)|
+      (?:friend|he|she|recipient) (?:did|has)''',
+    ],
+  ],
+  # Sending gift failed
+  ['SI_00017',
+    ['{gift}|send|sent|sending|recipient|transferring',
+      '''wrong|error|fail\w*|stuck|problem|trouble|has nothing|can.t|cannot|cant|won.t|unable|didn.t|
+      did not|never|hasn.t|haven.t|no deduction|wasn.t|didnt|
+      not (?:deducted|sent|received|working)|went to|revers\w*|undo''',
+      '''!{sms}|{sim}|otp|{payment}|not allowed|who|how many|where did|did i|email|notification|
+      cannot call''',
+    ],
+  ],
+  # Gifting rules
+  ['SI_00013',
+    '''(?:gift(?:ing)?|transfer) (?:policy|fee\w*|rule\w*|limits?|work\w*|feature|fee\w*)|
+    how (?:do(?:es)?|does the|can) (?:gift\w*|sending|transfer\w*) (?:.{0,12} )?work|
+    (?:how|where) (?:do(?:es)?|can) (?:i |my friend |they |you )?(?:claim|accept|receive) (?:a |my |the )?(?:gift|present|flare)|
+    who (?:can|is able to|is allowed to) (?:get|receive|send|claim|i (?:give|gift|send))''',
+    ['{gift}|send|give|receive|accept|recipient|claim',
+      '''limit|eligible|allowed|fees?|non[ -]?(?:member|subscriber|customer)|maximum|minimum|
+      how (?:many|much|often)|anyone|everybody|can i .{0,22} to (?:a )?(?:different|another|other)|
+      another network|other network|on (?:du|another|other)|non[ -]?(?:user|customer)|
+      requirements?|restrictions?|how to claim''',
+      '!data|{sms}|minutes?|{plan}|progress|rewards?|{price} per|{payment}',
+    ],
+  ],
+  # Send gift
+  ['SI_00007',
+    '''gift(?:ing)? (?:me |a |the |my |some |your |of |another )*(?:{number}|{flare}|{recipient})|
+    (?:send|give|transfer|share) (?:a |my |the |some )?(?:gift|present)|
+    (?:send|give|gift|transfer|share) (?:to )?(?:my |a |another )?{recipient} .{0,22}{flare}''',
+    ['send|transfer|give|gift|share|gifted|sending|gifting|gifts?|pass|move|give away',
+      '''{recipient}|(?:move|send|transfer|share) (?:all |some |my |{number} )*{flare}|flares? to|
+      credits? to|recipient|{phone}|present|
+      transfer (?:some |my |a |the |these |all |{number} )*{flare}''',
+      '''!me (?:a |the )?(?:link|invitation|code|number)|to me|{sms} (?:is|not|fail\w*)|email|ticket|
+      customer support|payment method|bank|money|offer\w*''',
+    ],
+  ],
+  # Vault unavailable
+  ['SI_00018',
+    ['vault',
+      '''{fail}|blank|open|empty|crash\w*|freeze\w*|frozen|unavailable|load\w*|spinn\w*|hang\w*|
+      white screen''',
+      '''!how (?:to|do|can|should) i open|{debit}|where|balance|
+      why (?:was|is|are) .{0,16} (?:lower|less|flares?|deducted)''',
+    ],
+  ],
+  # Missing reward
+  ['SI_00041',
+    ['{benefit}|crate|cans|delivery|prizes?|redeemed',
+      '''{missing}|hasn.t|overdue|supposed|where are|where.s|gone|uncredited|due|disappear\w*|
+      unclaimed|delay\w*|still nothing''',
+      '!where (?:can|do)|when (?:do|can)|how many|where to|why not try',
+    ],
+  ],
+  # Crate progress
+  ['SI_00092',
+    ['crates?|slots?|cans',
+      '''progress|remaining|slots?|more|need(?:ed)?|how full|
+      how (?:much|many) (?:more |cans |crates? )?(?:have|are|do|before|until|to|left|remaining|did|till)|
+      check|status|filled|empty|how (?:do|can|to) .{0,16}fill|is (?:my|the) crate full|collect\w*|
+      so far|left|complete|how close''',
+      '''!how many (?:cans|items) (?:are|come|fit) in|
+      how (?:long|much) .{0,15}(?:delivery|deliver|shipping)''',
+    ],
+  ],
+  # Crate redemption
+  ['SI_00073',
+    ['crate\w*|cans|red bull (?:cans?|drinks?)|energy drinks?',
+      '''order|convert|redeem|redemption|claim|exchange|trade|swap|arrange|schedule|request|send|
+      deliver|ship|use (?:my |the )?(?:flares|credits|balance)|cash in|how (?:do|can) i get|
+      i (?:want|need)|spend''',
+      '!how long|how much|where do you|where is|policy|rules?|how does .{0,14} work',
+    ],
+  ],
+  # Reward value
+  ['SI_00082',
+    '''haul|
+    what (?:rewards? )?(?:can|could|do|will) (?:i|we|you) (?:get|buy|redeem|exchange|claim) (?:my )?(?:rewards?|points?|by|from)|
+    (?:value|worth) of (?:a |the |my )?(?:reward|prize)|redeem (?:my )?(?:rewards?|points?) for|
+    how (?:valuable|much) (?:are|is) (?:my |the )?rewards?|
+    what(?:.s| is) (?:inside|in) (?:the |my )?(?:reward|prize)''',
+  ],
+  # Unexplained Flare deduction
+  ['SI_00001',
+    ['{flare}|balance|vault',
+      '''disappeared|vanished|lost|deduct\w*|drop\w*|gone|decreas\w*|reduc\w*|lower|less|fewer|
+      went down|missing|took|taken|disappear\w*|difference|without (?:reason|using)|no reason|
+      removed''',
+      '''!gift\w*|top[ -]?up|recharge|how (?:are|is|do)|why .{1,16} {phone_service}|{payment}|
+      {benefit}''',
+    ],
+  ],
+  # Usage history
+  ['SI_00010',
+    '''history|consumption|(?:this|that|last) (?:call|sms|text) (?:used|consumed)|
+    (?:where|which|what|show|list) .{0,32} (?:i|we) spent|
+    (?:show|display|list|review|details of) .{1,28}usage|
+    usage (?:breakdown|report|details?|stats?|record\w*|so far|today|this|yesterday)|
+    (?:my|view|check|show|track|see) (?:daily |current |recent |past |data |mobile |call |last |internet )*usage|
+    where (?:did|have|has) .{0,30}(?:go|gone|spend|spent|used)|
+    how (?:much|many) .{0,22}(?:used|spent|consume\w*)|
+    (?:my|last|specific|this|that|yesterday.s) (?:outgoing )?call (?:charge|cost|details|duration|to)|
+    (?:when|where|how) (?:did|have|was|were) .{0,18}(?:use|spend|spent|consum\w*)|
+    (?:call|data) (?:record|log|detail)s?''',
+  ],
+  # Flare definition
+  ['SI_00003',
+    '''what(?: is|.s| are) (?:a |one |1 |the |these )?flares?(?: exactly| worth)?[ ?.]*$|
+    (?:explain|define|meaning of|value of|worth of|what are|what is) (?:a |the |one |1 |single )?(?:a |single )?flares?|
+    (?:what|how much|how many) (?:\w+ )?(?:does|is|can) (?:a |one |the |1 |a single ){1,3}flare|
+    (?:a |one |1 )flare (?:worth|equals?|gives?|buys?|is|means?)|
+    (?:1|one|a) flare (?:equals|=|is|per|cost|buys?|in|get)|flares? mean\w*|exchange rate|
+    how (?:do|does|can) (?:a |the )?flares? (?:work|help)|
+    what (?:can|do) (?:i|you) (?:do with|use) (?:a )?flares?''',
+  ],
+  # Flare lifecycle
+  ['SI_00004',
+    ['{flare}',
+      '''expir\w*|valid\w*|lifetime|go bad|wiped|stop using|pay to get|earn\w*|
+      carry[ -]?(?:over|forward)|roll[ -]?over|collect|accumulat\w*|retain|keep|unused|obtain|
+      leave|switch\w*|change (?:my )?plan|cancel (?:my )?plan|lose|saved|how (?:can|do) i get|
+      what happens to''',
+      '!{refer}|{benefit}|top[ -]?up|{gift}|buy|purchase|cancel (?:my )?gift',
+    ],
+  ],
+  # Flare balance or buying power
+  ['SI_00005',
+    '''how much .{0,16}(?:my |the )?vault|what(?:.s| is) (?:left |still )?in (?:my |the )?vault|
+    (?:what|how much) (?:am|have) i (?:got )?left|
+    (?:i have|i.ve got) .{0,16}flares?\W+.{0,20}(?:can|could|will|worth|get)|
+    run\w* out (?:soon|today|tomorrow|this|by|before|next)|
+    (?:will|might|going to|when do|could|how long) .{0,32}(?:run out|last|finish|deplet\w*|enough|until)|
+    (?:enough|last) (?:for|until|through|this|the month)|how (?:long|soon) (?:until|before|till)|
+    (?:how much|what) .{0,32}(?:can|could|buy|get|convert|worth) .{0,16}flares?|
+    (?:get|buy|do|afford|pay) with (?:my |these |the |only |just |{number} )*{flare}|
+    {number} flares? (?:buy|get|give|worth|in|to)''',
+  ],
+  # Event issue
+  ['SI_00054',
+    ['{ticket}|{event}|i booked|venue|attendance|entry|entrance|pass',
+      '''scan\w*|entry denied|denied entry|get in|can.t attend|couldn.t|got cancelled|cancelled|
+      missed|problem|postponed|refused|let me in|not letting|denied access|isn.t accepted|
+      can.t make|unable to attend|reschedul\w*|not allowed|not (?:work\w*|valid|admitted)|invalid|
+      at the (?:gate|door)|failed|error|issue|went wrong''',
+      '!app|not showing|find|support|can.t (?:see|locate)',
+    ],
+  ],
+  # Retrieve ticket
+  ['SI_00096',
+    ['{ticket}|{event} pass|(?:entry |my )?pass',
+      '''already|my (?:event |existing |booked |vip |unused |entry |race |concert )*{ticket}|i have|
+      i.ve|i (?:just )?(?:bought|paid|booked|got|purchased|reserved)|booked|resend|re[ -]?send|
+      ordered|download|retrieve|show it|where (?:is|are|do i find)|lost|can.t find|missing|
+      paid for|access|view|send again''',
+      '''!buy|can i get (?:a|an|some)|new|want (?:to )?(?:get|book)|
+      how (?:do|can) i (?:buy|get |book)|reserve |get vip''',
+    ],
+  ],
+  # Book an event
+  ['SI_00053',
+    '''tickets?|bookings?|admission|(?:how|where) (?:can|do|could) (?:i|we) attend|
+    reserve .{0,22}(?:places?|spots?|seats?)|
+    (?:book|purchase|reserve|buy|pay for|sign up for|get access to|want to attend|register for|join) (?:.{0,22} )?(?:{event}|vip|entry|pass|venue|race|concert|activity)''',
+  ],
+  # Video access failure
+  ['SI_00062',
+    '''buffer\w*|playback (?:problem|issues?|error)|
+    (?:can.t|unable to|cannot) (?:play|watch|stream|access)''',
+    ['videos?|clips?|content|tv|streams?|footage|replay|player|media|live feed',
+      '''{fail}|access denied|black|frozen|freeze\w*|load\w*|unavailable|doesn.t start|broken|stalls?|
+      keeps stopping|playback''',
+      '!no data|no charge|not charged|free|can.t (?:find|see)',
+    ],
+  ],
+  # Live television
+  ['SI_00095',
+    '''live[ -]?(?:sports?|streams?|tv|television|broadcasts?|program\w*|now|events?|matches?|channels?|shows?)|
+    (?:watch|stream|broadcast|showing|anything|on|going|it) live|
+    (?:cast|mirror|stream|connect) .{0,20}(?:tv|television)|chromecast|red bull tv|
+    (?:is|.s|go|streaming) (?:.{0,15} )?live(?: now| today)?[ ?!.]*$|what.s live|
+    ^(?:live|live now)[ ?!.]*$''',
+  ],
+  # Content preferences
+  ['SI_00060',
+    '''(?:i (?:like|love|enjoy|am into)|more of|my favou?rite) (?:{sports}|watching|sports?)|
+    (?:my|as) favou?rites?|interested in|preferences?|interests|
+    favo[u]?rite (?:content|videos|sport\w*|team\w*|categories)|
+    (?:recommendation|content|sports?|video) (?:settings|prefs)|personali[sz]\w*|
+    customi[sz]\w* (?:my |the )?(?:feed|content)|follow (?:{sports}|sports?)|change (?:my )?feed''',
+  ],
+  # World of Red Bull
+  ['SI_00056',
+    '''(?:learn|more|know) about (?:the |your )?(?:activities|experiences)|world of red bull|
+    (?:what (?:kind|kinds|types) of|tell me about|what are|explain) (?:the |red bull |your |these )*experiences''',
+  ],
+  # Recommend events
+  ['SI_00059',
+    ['events?|experiences?|activit\w*|festival\w*|something (?:to do|fun)|to attend|places? to go',
+      'suggest\w*|recommend\w*|which|perfect|what .{0,24} attend|pick|suited|good for me',
+      '!{time}| in [a-z]+',
+    ],
+  ],
+  # Find local or scheduled events
+  ['SI_00057',
+    [
+      '''{event}|what.s on|happening|something (?:to do|in|around|near)|
+      anything (?:to do|in|around|near|i can attend)|what (?:is happening|can i do)''',
+      '''{time}|in [a-z]+|in the area|where|at [a-z]+|within|close to|coming up|in \d+|kid\w*|
+      family friendly''',
+      '''!videos?|{sports} (?:show|clips?)|anything to watch|live tv|up next|how (?:does|can)|
+      what (?:are|is) (?:the|a|my) (?:red bull|vault|crate)''',
+    ],
+  ],
+  # Upcoming releases
+  ['SI_00058',
+    '''upcoming releases?|what.s (?:new|(?:coming |going |dropping )?up next|coming soon|next)|
+    (?:dropping|coming|releasing) (?:up|soon|next)|new (?:releases?|content|drops?)|
+    (?:next|future|upcoming) (?:release|content|drop)|
+    (?:coming|to be released|added) (?:in the|to the) app''',
+  ],
+  # Experience search
+  ['SI_00084',
+    '''search (?:for )?(?:a |an |the )?(?:event|experience|activity|yoga|class|workshop)|yoga|
+    workshops?|adventure in|
+    (?:look up|find|search|show) (?:.{0,32} )?(?:class|activity|training|race i|experience|event|concert|festival)''',
+  ],
+  # Recommend videos
+  ['SI_00061',
+    '''what (?:can|should|shall|could) (?:i|we) watch|something to watch|what to watch|
+    pick .{0,22} (?:watch|for me)|any(?:thing)? good (?:on|to watch)''',
+    ['{watch}|things to see', 'recommend\w*|suggest\w*|for me|choose|pick|worth|bored|ideas?',
+      '!{sports}',
+    ],
+  ],
+  # TV or video search
+  ['SI_00083',
+    '{sports}|videos?|replays?|highlights?|documentar\w*|footage|films?|clips?|watch|episodes?',
+  ],
+  # SIM activation failure
+  ['SI_00040',
+    ['{sim}|activat\w*|register\w*',
+      'register\w*|activat\w*|registration|provision\w*|new sim|invalid sim|no service',
+      '{fail}|no service|incomplet\w*|still|pending|invalid|blocked',
+      '!{roam}|phone number|another account|transfer|esim to|move|migrat\w*',
+    ],
+  ],
+  # Additional line
+  ['SI_00034',
+    '''more than (?:one|1) (?:phone |mobile )?(?:number|line|sim)|
+    (?:another|second|additional|extra) (?:mobile |phone )?(?:number|line)''',
+    ['{sim}|mobile numbers?',
+      '''additional|extra|another|second|more|multiple|how many|new (?:line|sim)|
+      add (?:a|an|one|another)|two|dual|order''',
+      '!{esim}|replac\w*|{lost}|swap|new (?:device|phone)|switch from',
+    ],
+  ],
+  # SIM or eSIM swap
+  ['SI_00035',
+    ['{esim}',
+      '''different (?:phone|device|handset)|move|migrate|switch|transfer|convert|swap|upgrade|
+      replace\w*''',
+      '!compatib\w*|support\w*',
+    ],
+  ],
+  # eSIM explanation
+  ['SI_00039',
+    ['{esim}',
+      '''how (?:does|do)|compatib\w*|explanation|support\w*|what(?:.s| is| are)|explain|
+      how (?:can|many)|work\w*|use|can i have|can i get|requirements?|devices?|handsets?|accept\w*|
+      difference|dual|advantages?|benefits?|tell me|possible|phones?|tablet|iphone|android|
+      available''',
+      '''!migrat\w*|transfer\w*|move|switch|upgrade|new {esim}|different (?:device|phone)|convert|
+      instead|replace\w*|new (?:phone|device)|change|swap|lost|scan (?:the|my)|activat\w*|register''',
+    ],
+  ],
+  # Choose mobile number
+  ['SI_00038',
+    '''port (?:my|in|a)|porting|bring (?:my|a) (?:mobile |current |existing |phone |old )?number|
+    keep my (?:existing |old |current )?(?:phone )?number|
+    (?:change|switch|new|choose|pick|select|custom|special|premium|vip|gold|golden|reserve|fancy|nice|personalised|unique|vanity|different|available) (?:a |my |the |mobile |phone |own |new |special |premium |vip |golden )*numbers?|
+    numbers? (?:ending|starting|available)''',
+  ],
+  # Automatic renewal
+  ['SI_00075',
+    '''auto[ -]?(?:matic(?:ally)?[ -]?)?(?:renew\w*|recharg\w*)|renew\w* automatic\w*|
+    renewal (?:time|date)|next renewal|next billing date|
+    (?:plan|subscription|benefits|pack) renew(?:s)? (?:on|every)|
+    when .{0,25}(?:renew\w*|expire\w*).{0,12}$|
+    (?:stop|enable|disable|turn|switch|cancel) (?:my |plan |the )*renew\w*''',
+  ],
+  # Change billing cycle
+  ['SI_00025',
+    ['monthly|annual\w*|yearly|billing (?:cycle|period)',
+      '''switch|move|chang\w*|convert|upgrade|downgrade|start|go (?:monthly|annual|yearly)|set|want|
+      now|pay (?:monthly|annually)''',
+      '!compar\w*|difference|which| vs |possible|later|what happens|how (?:does|do)',
+    ],
+    'renew (?:my|the|it|now|manually|this|plan)|manual(?:ly)? renew\w*',
+  ],
+  # Data allowance rules
+  ['SI_00027',
+    '''data allowance (?:rules?|limit|policy|details)|fair (?:use|usage)|
+    (?:speed|usage|data|bandwidth) (?:cap\w*|restrictions?|throttl\w*|limit\w*|policy)|throttl\w*|
+    fup|(?:you|they|will) (?:slow|reduce)|slow (?:down|after)|
+    (?:limit|reduce) (?:my |the )?(?:data|speed)|metered data|unlimited data|maximum speed|
+    (?:speed|data) .{0,14}unlimited|
+    speed (?:go|goes|gets?|becomes?|is) (?:down|slow\w*|reduced|lower)|
+    (?:cap|limit)\w* on (?:my |the )?(?:high speed |mobile )?(?:internet|data|bandwidth|speed)|
+    high speed (?:internet|data) (?:limit|allowance)|measure (?:my )?(?:data|internet)''',
+  ],
+  # Data exhausted
+  ['SI_00028',
+    ['{volume}|allowance',
+      '''run out|runs out|ran out|used (?:it |it all )?up|used (?:it )?all|finished|exhausted|out of|
+      all .{0,10} gone|(?:don.t|do not) have (?:any |much )?(?:data|gb|mb) left|depleted|(?:no|zero|0) (?:more )?(?:data|gb|mb)|gone over|go over|ends|
+      reached .{0,12} limit|hit .{0,10} cap''',
+      '!no (?:mobile )?(?:connection|internet)|will (?:i|my) .{0,12}run out (?:soon|today)',
+    ],
+  ],
+  # Internet malfunction
+  ['SI_00032',
+    '''no internet|no (?:mobile |data )?(?:reception|connection|signal|coverage)|
+    (?:weak|poor|bad|slow|terrible) (?:network|signal|connection|coverage|internet|data|5g|4g)|
+    connectivity|network (?:problem|issue|error|down)|
+    can.t (?:connect|browse|get online|access the internet)''',
+    ['internet|data|5g|4g|lte|network|connect\w*|wi[ -]?fi|online|signal|mobile web|speed',
+      '''{fail}|slow\w*|crawling|poor|bad|cuts? out|disconnect\w*|dropp\w*|down|unstable|weak|
+      malfunction|dead|intermittent|no service|not working|bars''',
+      '''!usage|personal|privacy|no data left|{roam}|{sim}|top[ -]?up|gift|history|redeem|email|
+      how (?:many|much)''',
+    ],
+  ],
+  # Call or SMS failure
+  ['SI_00067',
+    ['{phone_service}|voice|reception|incoming|outgoing|dial\w*|ring\w*',
+      '''{fail}|bounce\w*|nothing|unable|dropp\w*|cuts? (?:out|off)|blocked|barred|expired|
+      no (?:voice|service|sound)|not (?:sending|receiving|going through)|no one|missed|can only|
+      why (?:won.t|can.t)''',
+      '''!how (?:many|much)|allowance|gift|email|notification|complaint|{price}|marketing|
+      roaming rates|{payment}|otp''',
+    ],
+  ],
+  # Roaming pack or general coverage
+  ['SI_00063',
+    ['{roam}|travel|international|abroad',
+      '''packs?|packages?|bundles?|pass\w*|add[ -]?ons?|options?|covered|
+      which (?:countries|places|locations|countries)|countries|plans?''',
+      '''!left|remaining|balance|(?:and )?(?:rates|prices)|
+      list (?:all |the |supported )?(?:countries|destinations)|specific (?:price|cost)|minutes?|
+      texts?|sms''',
+    ],
+  ],
+  # Prices and metering
+  ['SI_00065',
+    '''per (?:minute|min|mb|sms|text|call|second|gb)|
+    (?:sms|call|text|minute|data) (?:rates?|prices?|fees?|costs?|tariffs?|charges?)|
+    how (?:do|are) (?:my |the )?(?:calls?|texts?|sms|minutes?|messages?) .{0,32}(?:count|measur|charg|bill|work|calcula)\w*''',
+    ['{voice}|{sms}|{plan}|packs?|add[ -]?ons?|gb|\d+\s?gb|platinum|gold|silver|international',
+      '{price}|how (?:do|is) .{0,26}consume|how many flares|each flare|per flare|pay for',
+      '''!balance|remaining|left|roaming coverage|
+      how (?:much|many) (?:of my |domestic )?(?:talk time|minutes?|data|texts?|sms) do i have|
+      rate my|how much (?:talk time|data|internet) (?:have|can|is|do|am)|charged twice|my last''',
+    ],
+  ],
+  # Roaming balance
+  ['SI_00078',
+    ['{roam}',
+      '''left|unused|remaining|balance|allowance|how (?:much|many)|how do i check my|i have|what.s my|
+      available .{0,8}(?:data|gb)''',
+      '!coverage|rates?|cost|price|buy|countries|which|activat\w*',
+    ],
+  ],
+  # Specific roaming destinations
+  ['SI_00080',
+    '''(?:i.m|i am) (?:off|going|travell?ing|headed|flying) to (?!(?:the )?(?:app|shop|store|buy|pay|transfer|send|call|need|be)\b)[a-z]+(?: [a-z]+)?(?=[.,? ]|$)|
+    (?:coverage|roaming|service|roam|work|use .{1,15}) (?:over )?in (?!the app|another country|different countries|all countries|other countries|your|my |a |this |an |any |home|general)[a-z]{3,}(?: [a-z]+){1,2}[ ?.]*$|
+    is [a-z]+(?: [a-z]+)? on (?:the|your) (?:roaming |supported |coverage )?list|
+    (?:countries|destinations) .{0,64} (?:costs?|rates?|prices?)''',
+    '''(?:roam\w*|service|use|work\w*|covered|coverage|calling|phone|sim|travel\w*|available|active|go|on holiday) (?:.{0,24} )?(?:in|to|from|for|at) (?!the (?:app|future)|a |my |this |an |any |other |another |all |different |these |which |what |more |other |home|roam|data|work|pay|use|call|network|help|turn|other|free)(?:[a-z]{3,})(?:[ ?!.]*$| (?:and|or|this|next|when|while|today|tomorrow|too|please))|
+    (?:list|name|which) (?:all |the |supported |roaming )*destinations?|
+    list (?:all |the |supported )*(?:roaming )?countries|
+    (?:country|countries) .{0,16}(?:details|rates|costs)|international coverage map''',
+  ],
+  # Roaming service
+  ['SI_00022', 'roam\w*', ['{switch}', 'international service|international data|abroad']],
+  # Add-on pack
+  ['SI_00029',
+    '''add[ -]?ons?|extra (?:data|minutes|gb|internet)|data packs?|
+    more (?:data|gb|mb|internet|minutes)|boosters?|data boost\w*|additional data|
+    add (?:some |more |another |extra |\d+ )*(?:gb|mb|data)|
+    (?:one[ -]?time|local|domestic) (?:pack|bundle)|\d+\s*(?:gb|mb) (?:more|extra|on top)''',
+  ],
+  # Buy mobile plan
+  ['SI_00066',
+    ['{plan}|data|calling|sms|minutes?',
+      '''buy|(?:want|like|need) (?:a|an|the|your)|join|take out|purchase|subscribe|sign (?:me )?up|
+      order|enroll|new plan|start (?:a|my) (?:plan|subscription)|
+      add (?:a )?(?:plan|bundle|package)''',
+      '''!gift|{flare}|redeem|remaining|balance|left|upgrade|change|existing|my plan|cancel|pause|
+      buying power|top[ -]?up''',
+    ],
+  ],
+  # Paid top-up
+  ['SI_00006',
+    '''top[ -]?up|top (?:my|it|me) up|recharg\w*|reload|
+    (?:pay|settle|clear) .{0,24}(?:bill|invoice|amount|fees?)|bill payment|
+    make (?:a |the )?payment|pay (?:now|my dues)|load .{0,12}flares?''',
+    ['{flare}',
+      '''buy|order|purchase|pay for|re[ -]?fill|(?:get|buy) me {number}|i want (?:another |more )?\d+|
+      i need (?:another |more )?\d+''',
+      '!buy with|buy for|what (?:can|could)|how much|what are',
+    ],
+  ],
+  # Remaining data
+  ['SI_00077',
+    ['{volume}', '{balance}|my data|data (?:quota|volume|usage left)|data\s*\?',
+      '!privacy|billing|rules|gift|call charges|history|rate|plan details|cost',
+    ],
+  ],
+  # Voice balance
+  ['SI_00076',
+    ['{voice}', '{balance}|my minutes', '!call (?:me|an|a)|rates?|charges?|how do i|where|{sms} from'],
+  ],
+  # SMS balance
+  ['SI_00093',
+    ['{sms}', '{balance}|my texts|my sms', '!who|can i send|how do i|send me|from|code|{refer}'],
+  ],
+]
+
+# Resolve weaker product references after the more specific actions.
+topics = [
+  # Vault explained
+  ['SI_00011', ['vault', '!balance|how many|how much|credits|flares|check']],
+  # Crate explanation
+  ['SI_00072', 'crates?|cans|physical rewards?|energy drinks?'],
+  # Promotions and earning rewards
+  ['SI_00043', '{benefit}|deals?|discounts?|promotions?|promos?|loyalty|offers?|specials?|campaigns?'],
+  # Plan information
+  ['SI_00026',
+    '{plan}|monthly|annual\w*|yearly|billing cycles?|enrol\w*|sign[ -]?up|contracts?|subscrib\w*',
+  ],
+  # SIM or eSIM swap
+  ['SI_00035', '(?:e[ -]?)?sims?(?: cards?)?|sim swap|plastic sim'],
+  # Flare balance or buying power
+  ['SI_00005',
+    '''balance|flares|credits?|purchasing power|buying power|
+    how much (?:have i got|is left|do i have)''',
+  ],
+  # Flare definition
+  ['SI_00003', 'flare'],
+  # Send gift
+  ['SI_00007', 'gift\w*'],
+  # Remaining data
+  ['SI_00077', '^(?:and |my |what about |how about )?{volume}(?: balance)?[ ?.]*$'],
+  # Voice balance
+  ['SI_00076', 'minutes?|talk[ -]?time'],
+  # SMS balance
+  ['SI_00093', '^(?:and |my |what about |how about )?{sms}(?: balance)?[ ?.]*$'],
+  # Experience search
+  ['SI_00084', '{event}|activities'],
+  # TV or video search
+  ['SI_00083', 'tv|television|search for|watch|search|play'],
+  # App login or operation failure
+  ['SI_00052', 'app|log[ -]?in'],
+]
+
+# Used only in the absence of a confident match.
+unknown = [
+  # Other operator service
+  ['BOT_APP_INTENT',
+    '''mobile|operator|carrier|telecom|reception|customer care|network|contract|account|company|phone|
+    handset|device|password|card|fix|fault|number|profile|provider|app|contact|caller|support|
+    charge|payment|service (?:centre|center)|web ?site|red bull mobile|support cases?''',
+  ],
+  # Refuse prohibited requests
+  ['BOT_REFUSAL',
+    '^(?:write|compose|say|run|make me|give|tell|which|please (?:tell|give|find)|calculate|recommend|what(?:.s| is| are)|when (?:did|is)|how (?:do|much|can)|where (?:is|do)|who (?:is|was)|can you|i want) (?!(?:it|that|the other|this|my problem|do that|do it|i (?:do|mean|supposed to do)|there|you|wrong|next|going on)\b).{8,}$',
+  ],
+  # Refuse prohibited requests
+  ['BOT_REFUSAL', '(?:[a-z]{2,} +){6}[a-z]{2,}'],
+]
+
+[fallback]
+unknown = 'SYS_CONFUSED'
+context_only = ['SYS_DIALOG_ABORT', 'SYS_CONFIRMED', 'SYS_SENSITIVE_ALERT']
+without_topic = 4.0
+with_topic = 6.0
+# Scores are retrieval features, not calibrated probabilities.
+rule_weight = 0.8
+min_score = 8.0
+min_ratio = 1.3

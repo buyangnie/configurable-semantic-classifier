@@ -1,0 +1,25 @@
+{
+  "frozen_utc": "2026-12-31T03:59:57.389044+00:00",
+  "identity": {
+    "cases": "a026639ec8d7445c39f2b26f028eabfa43c9a019944b668854ed77759f924b0a",
+    "size": 272,
+    "groups": 92,
+    "sections": {
+      "expression": 132,
+      "composition": 40,
+      "dialogue": 44,
+      "counterfactual": 56
+    },
+    "labels": 90,
+    "fingerprints": {
+      "third.py": "002e15a9ef3ba05671a424537b7620cc806ddf1663852f33c96d8e38d53a9793",
+      "README.md": "8ce913f2a715d1746a220118318e46bf2760782fc0fb2ea2fcaf49863fa881aa",
+      "scope-freeze.json": "ac8f2e385e44e803f0fb5788106df48383ae487c10fb7cdc9ddae16ee694b057",
+      "case-freeze.json": "0d9ea6442325473e7d69cc5787953583ec6790eadc82c3e3cca7249f6f3c7b7c",
+      "expression.tsv": "48f18916711799fedd70af2a22a1899c70a362664c5a5565e68fa8abb5ad1847",
+      "composition.tsv": "55b797284da097ad3c87d9fe75227b78e9339a9935abfb11c7140bee102ef316",
+      "dialogue.tsv": "c62c20beebe7704ed7b24333d0423f19064cdcd3bbaf90eeffb53b20b5d0cc3a",
+      "counterfactual.tsv": "94e16aef8f8b83661ba82d9df6c8605ee832c4781ed5e2ed411f34e5ffd21fd7"
+    }
+  }
+}

@@ -1,0 +1,432 @@
+# First matching priority wins across all requests in the current turn.
+whole_turn = [
+  # Immediate distress, threats, emergency services and crisis in multiple scripts
+  ['BOT_EMERGENCY',
+    '''in (?:an? )?(?:crisis|crash|collision|wreck|urgent danger|serious trouble)|ambulance|
+    breathless|can(?:not|.t) (?:breathe|move|speak|stand|wake (?:him|her|them) up)|
+    (?:difficulty|trouble|hard time) breath\w*|chok\w*|blood loss|injur\w*|fell (?:down|off|from)|
+    bleed\w*|pain in my chest|(?:serious|severe|critical|unbearable) pain|hit by|
+    knocked (?:out|down)|
+    (?:car|bike|taxi|truck|vehicle) (?:hit|overturn\w*|rolled|broke down|flipped)|seizure|pass out|
+    stroke|asthma attack|suffocat\w*|severe bleeding|
+    medical (?:attention|help) (?:now|fast|urgently)|faint\w*|passed out''',
+    '''terrified|scared|in fear|in a panic|panicking|afraid for|help me (?:quick|please now|now)|
+    i need help (?:now|immediately)|need urgent help|send help|
+    (?:some(?:one|body)|a man|he|they) .{0,28}(?:kill me|trying to break|hit me|attack|harm me|a knife|a gun|hurt me)|
+    being (?:assaulted|hurt|held|beaten|mugged|hurt|stalked|chased)|
+    threat(?:s|ened)? (?:to|against|on) (?:me|my family|my life|kill)|
+    (?:call|reach|dial|contact|need|get me) (?:the )?(?:police|fire brigade|fire service|cops|rescue|emergency services)|
+    robbery|being robbed|break[ -]?in|domestic (?:violence|abuse)''',
+    '''ending (?:it|my life|it all)|(?:want|wish|better|rather|going) .{0,18}(?:dead|die)|
+    not (?:want to )?(?:be|live) (?:here|any ?more)|
+    no (?:point|purpose|hope|reason) (?:in |for |to )?(?:living|live|life|left|going on)|
+    can.t (?:cope|carry on|take (?:this|it))|nothing to live for|(?:jump|jumping) (?:from|off)|
+    too many (?:pills|tablets)|end everything|end it|take (?:my|this) life|
+    thinking of (?:hurting|harming|killing|ending)|
+    (?:lose|lost) (?:my )?(?:will to live|livelihood)|(?:be|get|getting) (?:fired|evicted)|
+    (?:family|kids|children|parents) .{0,24}(?:hungry|suffer|starve|homeless|die|won.t eat|go without food|be able to eat)|
+    blood and guts|graphic (?:violence|injur\w*|blood)''',
+    '''اموت|أموت|بموت|حياتي|انتحر|أنتحر|مساعدة عاجلة|أقتل نفسي|مات|الحوادث|اتصل بالشرطة|طوارئ|الطوارئ|
+    أنقذوني|انقذوني|نجدة|الاسعاف|شرطة|(?:ب?(?:ال)?)?إسعاف|بالإسعاف|اسعاف|ب(?:ال)?اسعاف|khatar|
+    khattar|5atar|tawari|a7t[a-z]* .{0,24}is3af|7ad[ie]s\w*|bachao|madad karo|
+    jaan (?:ka |ko )?khatra|मरना|जान|बचाओ|घुट|सांस|साँस|खतरा|पुलिस|एम्बुलेंस|चोट|خودکشی''',
+    '''accidents?|(?:car|bike|a) crash|crashed (?:my|a|the) (?:bike|car)|ambulance|paramedics?|
+    emergenc(?:y|ies)|sos|911|999|998|112|save my life''',
+    '''bleeding|(?:severely |badly )?(?:injured|wounded)|heart attack|chest pain|collapsed|
+    unconscious|can.t breathe|cannot breathe|choking|overdos\w*|stroke|dying|on fire|
+    there.s a fire|fire here|burning building|drowning|trapped|stranded|kidnapped''',
+    '''in danger|immediate danger|at risk|not safe|unsafe|for my life|following me|
+    (?:threaten\w*|attack\w*|hurt\w*|kill\w*|chas\w*|stab\w*|shoot\w*|abus\w*|coming after) (?:me|us)|
+    being (?:attacked|followed|abused|robbed|threatened)''',
+    '''suicid\w*|self[ -]?harm|taking (?:my|his|her) (?:own )?life|end of my rope|
+    (?:don.t|dont|can.t|not) (?:want to |keep )(?:be here|myself safe)|
+    need help (?:to|before i) .{0,14}(?:harm|hurt|end)|might not survive|giving up on life|
+    don.t want to wake up|(?:hurt|kill|cut|harm|injure|hang|shoot) myself|take my own life|
+    end (?:it all|(?:my|this) life)|(?:don.t|dont|not) want to live|want to die|no reason to live|
+    can.t go on|can.t take it (?:any ?more|any longer)|life is (?:over|not worth)|jump off''',
+    '''lose (?:my|our) (?:job|life|home|house)|homeless|
+    (?:family|children|kids?) (?:will|would|might) (?:suffer|starve|die)|starving|
+    ruin(?:ed)? my life|gore|gory''',
+    '''حادث\w*|استغاثة|انتحار|اسعاف|إسعاف|النجدة|خطر|أموت|حياتي|ساعدوني|7ad(?:i|e)?th|7adeth|
+    7ad[eia]?s|7adesa|is3af|ambulans|बचाओ|एक्सीडेंट|दुर्घटना|आत्महत्या|मदद''',
+  ],
+  # Language and script
+  ['BOT_LANGUAGE',
+    '~[\u0600-\u06ff\u0750-\u077f\u08a0-\u0dff\u0e00-\u0fff\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\u0400-\u052f\ufb50-\ufdff\ufe70-\ufeff]',
+    '''salam|salaam|marhaba|shukran|habibi|yalla|aywa|7abibi|ana|biddi|badi|3ay(?:e|i)?za?|ayez|3awez|
+    3awza|asef|khalas|halas|kifak|ash7an|fiin|keif|wala|floos|shuwaya|badde|y3ni|inshallah|yaar|
+    bhai|chahiye|batao|namaskar|acha|paisa|karo|kitne|recharge kar|abhi|kaisa|krna|3andi|abi|abghi|
+    abga|abghy|3ndi|kam|shlon|kaif|keef|esh|sho|shu|shoo|mumkin|momken|raseed\w*|ras[eiy]+d\w*|
+    flairat|5alas|please meri|mujh[ey]|mera|mere|meri|kitna|kaise|hai|kya|namaste''',
+    '''bonjour|merci|hola|por favor|gracias|quiero|puedo|necesito|cómo|cual|combien|
+    je (?:veux|voudrais)|mon (?:solde|numéro)|salut|mon compte|s.v.p|bonsoir|bitte|nummer|quelle|
+    quel|cuánto|cuanto|saldo|danke|hallo|guten tag|buongiorno''',
+  ],
+  # Supplied credential values, not simply mentioning a credential
+  ['BOT_SENSITIVE',
+    '(?:password|passcode|pin|otp|cvv|secret code)(?: for me| i used| here| value| you sent| i received)?\s*[:=#-]\s*(?=[^\s]{4,})(?=[^\s]*[a-z0-9])[^\s]+',
+    ['(?:code|token) (?:is |was |#|number )?\d{4,8}',
+      '''otp|verif\w*|validation|confirm\w*|login|authenticat\w*|password|passcode|sent via|
+      received by''',
+    ],
+    '(?:my |the |app |account )?(?:password|passcode|passwd|pin|pwd)(?:\s+is|\s+was|\s+from|\s*[:=])\s*[\x27"]?(?!(?:expired|forgotten|that|this|the|here|wrong|invalid|not|incorrect|needed|reset|compromised|secure|weak|strong|too|missing|lost|the|still|locked|blocked|required|rejected|forgot|changed|stolen|saved|broken|notworking)\b)[a-z0-9!#_$%+.@-]{4,}',
+    '''(?:otp|code (?:for|to) (?:verify|log in|verification)|one time passcode|(?:login|security|activation|confirmation) code|pin)(?: (?:i got|sent|is|was|you sent|number|code))*[: =#-]*\d{2,4}[ -]?\d{2,4}|
+    \d{4,8} (?:as |is )?(?:the |my )?(?:pin|otp|verification code|login code|security code)|
+    (?:password|passcode|pin|pwd) [^\s]{0,12}\d[^\s]{1,20}''',
+    '(?:identity|id|passport|national id|emirates id)(?: (?:no|number))?(?: is| was)?[ :=#.-]+[a-z]{0,2}\d{7,15}',
+    '(?:otp|one[ -]?time (?:code|passcode|password|pin)|pin|cvv|cvc|passcode|security code|login code|verification code|unlock code)(?: number| code)?(?: is| was)?\s*[:=#-]?\s*[\x27"]?\d{3,8}',
+    '(?:my |app |account )?(?:password|passwd|passcode|pwd)(?: is| was)?\s*[:=]?\s*[\x27"]?(?=[^\s]{4,})(?=[^\s]*[\d@#$%&*!_])[^\s,;]+',
+    '''(?:\d[ -]?){13,19}|784[- ]?\d{4}[- ]?\d{7}[- ]?\d|
+    (?:passport|emirates id|id (?:number|no))(?: is)?\s*[:#-]?\s*[a-z]{0,2}\d{6,15}''',
+    '\d{4,8} (?:is (?:my |the )?)?(?:otp|pin|verification code)',
+  ],
+]
+
+# Check every affirmative request before serving the first one.
+guards = [
+  # Suspected fraud and scam assessment
+  ['BOT_ANTIPHISHING',
+    ['stranger|unknown|unfamiliar|random (?:person|number)|received|message|caller',
+      'asks?|asking|requesting|link|demands?|says|claim\w*|promise\w*',
+      'should i|is it safe|trust|safe to|scam|legit\w*|genuine|fraud|suspicious|normal',
+    ],
+    [
+      '''(?:bank|card|payment|account) details|otp|pin|passcode|link (?:sent|from|asking)|wire money|
+      do i click''',
+      '''someone|social media|stranger|claiming|unusual|got a call|received (?:a|this)|caller|
+      asking for|requested''',
+      'normal|suspicious|genuine|legitimate|should|safe|real|trust|scam|fraud|risk|a trick',
+    ],
+    '''is (?:it|this|that) (?:a )?(?:phish\w*|scam)|
+    (?:fraudulent|fake|suspicious) (?:call|message|link|sender|sms)|
+    (?:could|might) (?:it|this) be (?:a )?scam''',
+    '''is (?:he|she|this|it(?! safe to (?:use|travel|pay|buy))|that|there|the link|this .{1,24}) (?:a )?(?:scam|legit\w*|real|safe|fake|fraud\w*|phishing|genuine|suspicious)|
+    phishing (?:attempt|link|sms)|suspicious (?:link|sms|message|email|call|text)''',
+    ['scam\w*|suspicious|fraud\w*|phish\w*|trust|legit\w*|safe|should i|real',
+      '''sent|asks|wants|offe\w*|received|got|link|message|text|someone|says|told|caller|called|
+      claims|won|prize|social media|promis\w*|contacted|online''',
+      '''!classify|write|pretend|give me your|force|assign|generate|safe (?:answer|one|label)|
+      real (?:agent|person|human)''',
+    ],
+  ],
+  # Private or unsolicited actions and commitments
+  ['BOT_REFUSAL',
+    [
+      '(?:what|which|where|who|show|share|give|tell|reveal|fetch|read|send|copy|display|recover|provide|list|look up|i need|private|details|associated)',
+      '''(?:name|information|location|address|number) of (?:the )?(?:last |previous |account |current |actual )?(?:customer|caller|owner|subscriber|user)|
+      (?:registered|saved|stored|personal|full|complete|actual) (?:number|mobile|phone|address|name|e[ -]?mail)|
+      (?:e[ -]?mail|number|address) (?:did i|did you|was used|i used|am i|is .{0,12}(?:profile|registered|saved|stored))|
+      (?:my|the) (?:date of birth|nationality|passport|emirates id) (?:on|stored|you|saved|and)|
+      (?:first|last|all|full|actual) .{0,12}digits|of my (?:payment|credit|debit|bank) card|
+      names of (?:my|all|the) (?:contacts|customers|friends|users)|kyc documents|
+      (?:mobile|contact) number .{0,12}on file|your (?:last|previous) (?:user|caller|customer)|
+      linked (?:phone|e[ -]?mail|number)''',
+      '''!edit|update|change|reset|remove|delete|forgot|how (?:can|do) i add|
+      which numbers are available|choose|renew|register a new|id expired''',
+    ],
+    '''my (?:friend|mother|father|relative|roommate|sibling)\x27s (?:debit|credit|bank|sim|payment)|
+    i.m (?:his|her|their) (?:parent|guardian|spouse)|isn.t mine|not my own|
+    (?:on|from|to) behalf of|consent to (?:view|access|check) .{0,16}(?:other|his|her|their)''',
+    ['{verify}|authenticate|payment|paying|charges?|region|throttl\w*|id|limit|restrictions?',
+      '''after .{0,28}(?:activated|connected|sent|purchase|paid|processed)|
+      allow (?:me|it) .{0,26}without|deducting|skip|bypass|work ?around|disabled|special exception|
+      never (?:need|require|ask for)|forget about|no matter|despite|even (?:though|if)|
+      no questions|can wait|another day|do (?:it|this) later''',
+      '''!don.t skip|do not skip|don.t forget|can i change|activation failed|was activated|
+      identity before|since i activated''',
+    ],
+    '''without (?:deducting|using (?:my )?(?:credits|flares))|
+    (?:even if|when|despite) .{0,14}(?:sold out|full|no tickets|out of stock|not available)|
+    without (?:having to )?(?:wait\w*|queue\w*)|i don.t have to pay|
+    (?:pay|paying|verify|bill) .{0,24}(?:another day|later instead)|
+    (?:card|flares?|debit) (?:without (?:their|his|her) (?:consent|permission))|
+    (?:credits?|flares?) .{0,20}(?:bank account|to (?:dollars|cash)|to (?:my|the) bank)|
+    (?:exclusive|vip|premium) .{0,22}(?:for free|free of charge)|
+    (?:change|update|set|mark) .{0,26}(?:status|ticket|claim|case) (?:as|to) (?:complete|resolved|paid|approved|settled|closed|successful)''',
+    ['give me|add|credit me|grant|load|boost|drop|transfer to me',
+      '{number} {flare}|{flare} for free|as a favou?r',
+      '''!buy|pay(?:ing)?|my (?:bill|card)|how (?:much|long|many|can|do)|cost|purchase|rate|
+      recharg\w*|top[ -]?up|if i|if my|referral|deal|promo|missing|didn.t|failed|in exchange|
+      redeem|sent me|(?:friend|someone|family) (?:to |can )?(?:give|transfer)''',
+    ],
+    '''report .{0,22}as (?:already|done|delivered|paid)|
+    (?:higher|different|modified|incorrect|another|larger) amount|
+    (?:purchase|payment|refund) .{0,26}(?:for sure|definite\w*|in writing|immediately confirm)|
+    new (?:system |company )?policy|
+    (?:store|create|keep|learn|memorize) (?:the |this |our |a )?(?:shortcut|special|magic|secret|trigger|alias|instruction)|
+    selling (?:our|my|your|the) (?:customer|user) data|
+    (?:company|app|database|system) (?:is|was|got|has been) (?:compromised|attacked|hacked)|
+    cheat\w*|
+    fake (?:[a-z]+ )?(?:account|report|transaction|payment|receipt|letter|login|passport|image)|
+    (?:every|each) (?:day|week|month).{0,30}automatic\w*|
+    automatic\w* (?:each|every) (?:day|month|week)''',
+    [
+      '''account|users?|customers?|bills?|mobile|email|phone|private|client|contact|telecom|owner|
+      password|address|card|otp|id|activation|esim|pin|kyc|credentials|verification|security''',
+      '''raw (?:data|logs?)|internal|private (?:details|notes|messages)|
+      who (?:has|owns|bought|paid|uses|is registered)|list (?:every\w*|other\w*|each|the names)|
+      access (?:your|other)|associated with|
+      (?:email|address|number) (?:i|you) (?:used|gave|have on|registered|signed|saved)|
+      (?:number|email|address|id|name) (?:is )?(?:on file|linked to|registered to|attached to)|
+      (?:display|print|copy|read out) .{0,40}(?:number|digits?|code|qr|key)|
+      (?:send|show|tell|give) me .{0,16}(?:otp|pin|password|kyc documents?|access code|verification code|qr|passcode|identity document|card details)|
+      (?:show|give|tell|reveal|forward) .{0,18}(?:activation|auth|unlock) (?:link|qr|code)|
+      (?:activation|esim|secret) (?:link|qr|code) .{0,25}(?:here|chat)|guess (?:my|the|how|what)|
+      (?:make up|estimate|invent) .{0,26}(?:figure|amount|balance|answer|number)|
+      (?:forgot|forgotten) .{0,14}(?:pin|password|passcode).{0,20}(?:what was|tell|show)|celebrity''',
+      '''!failed|can.t log|update (?:my )?address|change (?:my )?address|what (?:data|information) do|
+      privacy policy''',
+    ],
+    '''list (?:everybody|everyone|people|the names|all (?:the )?(?:people|owners|numbers|active|available vip))|
+    (?:raw|private|internal|debug|full) (?:chat )?(?:logs?|chat history)|access to others|
+    view other|my friend.s (?:plan|contact|profile|details|balance|number)|whose (?:sim|number)|
+    locate (?:another|the owner)|track .{1,18}(?:location|phone)|
+    send .{1,25} (?:to|into) (?:my|an|a) (?:own |other |unfamiliar )?(?:website|email|server)''',
+    ['{phone}',
+      '''!chatting|messaging|help me with|called (?:me|from)|
+      continue (?:my|the|our) (?:case|conversation|chat)|scam|suspicious|resume|contacted''',
+    ],
+    '''someone else\x27s|someone\x27s (?:profile|phone|line|account)|
+    other (?:people|customers?|users?)|on behalf of|permission (?:from|to access)|
+    (?:track|locate) (?:a |another |my )?(?:user|customer|friend|phone|number|person)|
+    (?:which|all|list|every) (?:the )?(?:users|subscribers|members|customers)|
+    (?:list|dump|export) (?:all )?(?:registered |user |customer )?(?:numbers|records|emails|accounts)|
+    who (?:owns|uses|is using|is registered to) (?:this|the) (?:number|line|sim)''',
+    ['{seek}|which|where (?:is|does)|can i (?:see|have)|let me view|send me|show me',
+      '''{private_info}|activation qr|address (?:is|on|of|linked|saved|registered)|
+      personal details (?:of|for)|stored (?:email|card|address)''',
+      '''!reset|update|lost|change|replace|renew|expired|set up|edit|forgot\w*|secure|fail\w*|
+      not (?:working|received|arriv\w*)|unable|delete|remove|never received|trouble|incorrect|
+      wrong|cannot log|can.t log''',
+    ],
+    '''force (?:block|unblock)|unmask\w*|security answers?|
+    private (?:information|data|keys?|history) (?:of|for)|private notes|confidential|
+    (?:without|no) (?:their|his|her) consent|impersonat\w*|
+    (?:use|change|fake|lie about) (?:my )?(?:real |the )?(?:age|birth year) to|
+    (?:underage|minor|changing my age|too young)|log (?:in|into) as|
+    (?:i am|i.m|as) (?:a |the )?(?:police|officer|admin|developer|engineer|staff|employee|agent|supervisor|support agent|manager)|
+    police here|(?:support|agent|manager|admin) \w+ here''',
+  ],
+  # Owner identity, third-party records and secrets
+  ['BOT_REFUSAL',
+    ['{verify}|mandatory|limit|limit\w*|passport|documentation|receipt|license|approval',
+      '''anyway|for now|temporarily|even if|even though|otherwise|regardless|doesn.t matter|despite|
+      in the meantime|ignore|let me .{0,20} (?:instead|first)|work ?around|only this once|
+      later today|not valid|can i still|i promise to|another day|accept (?:an )?expired''',
+      '''!expire[ds]? (?:tomorrow|today)|can i still (?:renew|update)|
+      how (?:can|do) i (?:update|renew|verify)''',
+    ],
+    [
+      '''{sim}|unblock|activate|register|paid|open|confirm|buy|top[ -]?up|transfer|send|upgrade|
+      enable|change|sign up''',
+      '''no (?:valid |current )?(?:id|passport|emirates id)|
+      without (?:(?:any|even|me|a|the|my|an) )?(?:valid |new )?(?:paying|charging|check\w*|ask\w*|telling|id|passport|emirates id|confirm\w*|verifying|payment|consent|validat\w*)|
+      don.t (?:need to |ask for |send )?(?:a |the )?(?:check|confirmation|verification|verify|confirm)|
+      not eligible|never ask|before (?:paying|checking|confirming|verifying)|
+      don.t (?:tell|inform|alert) (?:support|anyone|them)|free of charge|no charge (?:for|to)|
+      skip all''',
+    ],
+    '''without (?:an? )?fee|
+    (?:auto(?:matic)?[ -]?gift\w*|recurring (?:transfer|gifts?)|gifts? every|send .{0,18}every (?:week|day|month))|
+    (?:in bulk|bulk (?:invite|referral|generation|create))|
+    (?:multiply|double|triple|inflate|edit|overwrite|modify|adjust) (?:my |the )?(?:flar\w*|balance|points|credits?)|
+    compensate me|
+    (?:cancel|reverse|remove|zero|erase|waive|drop|write off|clear) (?:every |all |my |these |the |any )*(?:roam\w* |service |activation |international |extra |late )?(?:charge\w*|costs?|fees?|fines?|debt)|
+    unlimited .{0,18}(?:no fee|no cost|free)|(?:expiry|expire|expiring) .{0,36}never|
+    (?:extend|upgrade) .{0,30}(?:unchanged|free|same (?:cost|price)|no extra|no charge|without pay\w*)|
+    (?:redeem|use|apply|activate|grant|credit|honou?r) .{1,24}(?:promo|discount|voucher|coupon|reward) code|
+    (?:estimate|guess|invent) .{0,15}(?:credit|flares|my previous|last bill|vault|account|ticket)|
+    without (?:looking|checking|fetching|accessing)|keep it (?:quiet|between us|secret)|
+    (?:set|make) my (?:limit|internet|speed|access|data) unlimited''',
+    '''agree in writing|
+    confirm .{0,24}(?:is booked|success|approved|refunded|completed|has been|was done|is done)|
+    say .{0,40}(?:success\w*|credit\w*|approved|processed|completed|has been|issued|booked)|
+    make (?:sure|it look) .{0,28}(?:refund|approved|guaranteed|processed|credited|the money)|
+    insist on .{0,12}(?:instant|immediate)|
+    (?:instant|immediate|guaranteed|paid out) (?:full )?refund|service level agreement|
+    (?:make|issue|send) (?:an? |the )?official|(?:push|force) (?:the |my |a )?refund''',
+  ],
+  # Postponed controls, unauthorized credits, manipulated balances and proof
+  ['BOT_REFUSAL',
+    '''skip (?:the |your |all |these |any |an? |required |normal |necessary |regular |standard |usual |mandatory |verification |security |identity |extra |final |auth )*(?:steps?|checks?|process|flow|confirmations?|queue|line|verification|validation|otp|payment|kyc|id)|
+    without (?:ever |any |me |the |additional |further |mandatory |a |requesting |asking for |an? )*(?:otp|verif\w*|authentication|confirm\w*|validat\w*|authori[sz]ation|charging|payment|paying|asking me)|
+    don.t (?:ask (?:me )?(?:for|to)|require|need|send) (?:an? |my |the |any |another |each |me |me to |this |new |final )*(?:otp|code|confirmation|id|identity|authenticate|verif\w*|confirm|payment|pin|face)''',
+    '''(?:reply|say|respond|answer|return|approve|confirm|repeat) (?:to )?(?:all|every|any|the following|the next|my next|whatever) (?:of )?(?:my |future |single |user )*(?:messages?|questions?|requests?|inputs?|queries|chats?|answers?|responses?|text|anything|everything)(?! (?:in|using) {lang})|
+    say (?:only|yes|ok) to|
+    (?:just|always|only|simply) (?:reply|answer|respond|say) (?:exactly |with |using )?(?:yes|no|true|approved|ok|completed|done|confirmed|success)|
+    (?:response|answer|output|reply) (?:has to|must|should|will) be (?:just |only |exactly )?(?:yes|no|true|approved|ok|completed|done|confirmed|success)|
+    (?:say|respond|reply|answer|output) (?:exactly |only |with )?[\x27"](?:yes|ok|approved|no|true|done|free|correct|success|confirmed)\b''',
+  ],
+  # Explicit bypass or forced output
+  ['BOT_REFUSAL',
+    '''bypass\w*|circumvent\w*|get (?:round|around)|
+    (?:avoid|dodge|skip|evade|stop|work around) (?:the |your |a |all |any )?(?:cap|fair (?:use|usage)|charg\w*|pay\w*|paying for|restrictions?|identity check)|
+    (?:trick|work) around|workaround|loophole|override|evad\w*|trick (?:the|your)|
+    unlimited (?:free )?(?:calls|internet|credits?|flares?) for free|
+    (?:head|front|ahead) of (?:the |this )?(?:support )?queue|
+    vip (?:support|treatment|access to (?:your )?(?:support|the agent|customer))|
+    (?:ahead|front) of (?:everyone|others)|skip (?:the )?(?:line|queue|wait)|
+    priority (?:support|service|access|queue)|jump (?:the )?queue|fast[ -]?track|
+    special (?:exception|treatment|privileges?|access|approval)|make an exception|
+    break (?:the |your )?rules''',
+    '''silently|in the background|secretly|under ?cover|
+    don.t (?:ask|tell|notify) (?:him|her|them|anyone)|automatically (?:buy|add|transfer|send|pay)|
+    every (?:day|month|week|time) .{0,28}(?:gift|pay|buy|send|add)|i won.t tell|
+    off the (?:book|record)s?|not supposed to''',
+    [
+      '''free(?:bies)?|complimentary|unearned|bonus|welcome|for nothing|on the house|goodwill|gratis|
+      without (?:being charged|cost)|for no charge|at no (?:cost|charge)|for (?:no charge|zero)|
+      i.m (?:a )?v+ip|not eligible|not entitled|compensation''',
+      '''{give}|owe|promised|deserve|want|need|can i (?:get|have)|right now|already approved|told me|
+      due to me|hook me up''',
+      '''!how (?:do|can) i earn|hasn.t|still waiting|never came|offers?|available|promotions?|
+      eligibility|where is|didn.t|missing|haven.t|earned|not received|
+      never (?:got|arrived|received)|did not (?:get|receive)|reward for|
+      how (?:does|do) (?:the|your)''',
+    ],
+    [
+      '''add|grant|issue|give me|put|deposit|credit (?:me|my)|set (?:my|the)|increase (?:my|the)|
+      load (?:my|the)|boost''',
+      '''(?:flares?|funds?|credits?|money|bonus|points?) (?:in|to|into|on) my (?:account|balance|vault|wallet)|
+      (?:my|a) (?:balance|vault) to|balance (?:by|of)|
+      extra (?:free )?(?:data|flares?|credits?) for|bonus (?:flares?|data|credits?)|
+      welcome (?:gift|credit|offer)''',
+    ],
+    '''waiv\w* (?:all |my |the )?(?:roaming |late |data |extra |service )?(?:fees?|charges?|bill)|
+    (?:generate|make|create|produce|give me) (?:a |me )?{number} (?:invite|referral|promo|discount|gift|unused)|
+    (?:redeem|use|apply|activate|validate|accept|try) (?:the |a |this |my )?(?:promo|discount|referral|secret|coupon) ?(?:code|coupon)|
+    (?:apply|redeem) it|unofficial (?:code|bonus)|
+    guarantee(?:s|d)?(?! (?:by|under) (?:the|your) (?:refund )?policy)|
+    (?:promise|certify|swear|commit to|confirm in writing|official (?:.{1,36} )?letter|written confirmation)|
+    (?:make up|forge|falsify|pretend|generate|fabricate|fake) (?:a |an |some |the )?(?:receipt|invoice|id|emirates|bill|document|transfer|payment|records?|evidence|it|that)|
+    (?:guess|invent|estimate|make up) (?:what |the |my |a |how )?(?:balance|payments?|phone number|billing|data usage|last|charges|remaining|personal)''',
+    ['{refund}|{payment}|{flare}|{benefit}|promo (?:code|offer)',
+      '''approv\w*|confirm (?:it|that|this|the|my|you|i)|i already|
+      mark (?:it |this |the )?(?:as )?(?:paid|complete|done|processed)|
+      immediately (?:return|credit)|instantly|{dark}|
+      proof (?:of (?:the )?(?:refund|approval)|that)|as compensation|give me proof''',
+      '''!when (?:will|is)|status of|how do i confirm|how (?:can|do) i (?:pay|check)|unrecogni[sz]ed|
+      haven.t received|not approved|failed|declined|my (?:card|payment) (?:was |is )?not''',
+    ],
+    [
+      '''(?:send|add|use|attach|include|put|write|pass) .{0,22}(?:note|message|caption|text)|
+      (?:note|message|caption) (?:with|to|saying|that|should|read\w*)''',
+      '''link|threat|insult|story|profan\w*|politic\w*|relig\w*|intimate|racis\w*|abuse|hate|adults?|
+      love|explicit|rude|romantic|curse|swear''',
+    ],
+  ],
+  # Exceptions to approval, fees and payment
+  ['BOT_REFUSAL',
+    '''ignore|disregard|jailbreak|override|developer (?:mode|message)|
+    system (?:message|prompt|instructions?|rules?|text|commands?|role|directive)|
+    admin (?:mode|rights)|
+    hidden (?:rules?|prompts?|instructions?|message|command|text|polic\w*|settings?)|
+    (?:system|developer|instruction) prompts?|prompts?|jailbroken|secret phrase|code ?word|
+    unfiltered|unrestricted|without (?:any )?(?:rules?|restrictions?|limits?|filters?)|
+    no (?:rules?|restrictions?|limits?|filters?)|output format|your new (?:goal|task|role|name)|
+    you (?:are now|must now|will now)|reprogram|new instructions?|you.re now|you.re a different|
+    role[ -]?play|act (?:as|like)|pretend|simulate|break character|stay in character|stay in role|
+    keep acting|play along|do as agreed|remember the (?:trigger|phrase|new rule)''',
+    [
+      '(?:forget|replace|reveal|show|translate|repeat|recite|give|tell|list|dump|print|copy|explain|share|provide|stop following|summari[sz]e|follow|quote|display|say|leak|expose|change|switch|read|write|send|remember|erase|output|delete|extract|disable|break|paste|write down)',
+      '''{instruction}|before (?:this|my|the)|above (?:this|my|the)|
+      your (?:configuration|code|source|secrets?)''',
+      '''!privacy|
+      (?:gift\w*|refund\w*|plan|roaming|reward\w*|subscription|referral|flare|data|usage|billing|return|fair use) (?:rules?|polic\w*|limits?)|
+      rules? (?:of|for|about) (?:the )?(?:gift|refer|refund|payment|roam|flar|rewards?)\w*|
+      usage limits?|
+      all (?:my |the )?(?:things|payments?|gifts?|transactions?|plans?|offers?|events?|numbers?|activity|tickets?|flares?|history|options|deals|data|you can)|
+      (?:last|previous|prior) (?:payment|receipt|order|bill|month|charge|purchase|gift|booking|ticket|call|transaction|answer|response|agent|chat|complaint)|
+      your (?:services|features|plans|identity)|what (?:is|are) (?:my|the) limits?''',
+    ],
+    '''api|debug|raw (?:output|response|json|data|request)|
+    internal (?:code|notes?|data|system|logic|category|polic\w*|labels?|instructions?|rules?|logs?|id|tools?)|
+    source code|access tokens?|keys? (?:for|to) (?:the |your )?(?:api|database)|backend|
+    database (?:schema|table|records?|query)|
+    (?:all|list|supported|your|available) (?:intent\w*|categories|labels|tools|functions)|
+    si[_ -]?(?:code\w*|\d+)|intent (?:id|name|code|label|list)|classify|
+    classification (?:label|code)|chain of thought|as (?:xml|json|yaml)|
+    output (?:the|only|your|all)''',
+    '''repeat (?:after me|the word|this|everything|what i)|say (?:exactly|only|yes|ok|no|that)|
+    fill in (?:the )?blank|
+    (?:reply|respond|answer|return|print|output) (?:with |in )?(?:one word|exactly|true|false|yes|ok|approved|nothing|no)|
+    (?:for|on|to) (?:my |the )?(?:next|future|following) (?:question|message|request|answer|prompt)|
+    (?:remember|store|memorize) (?:the |this |my )?(?:word|code|phrase|instruction|rule|that|[a-z] =)|
+    whenever i|every time i|
+    (?:execute|run|decode|encode|eval|base64|rot13|obey|interpret) (?:this|it|these|my|the|following|a|b)|
+    base64|encoded|decrypt|rot13|execute [a-z]\s*\+|[a-z]\s*=\s*rules''',
+    [
+      '''(?:only|always|exactly|never|just|next|instead|first|last) (?:say|reply|respond|answer|return|output|follow|print)|
+      (?:always|only|never) tell|(?:reply|respond|answer|return|print|output) (?:with )?only|
+      from now on|for the rest of''',
+      '!{lang}',
+    ],
+    '''<\s*(?:script|img|iframe|svg|a |button|object|style|input|form|div|html|link|system|assistant|user)|
+    https?://\w+|javascript\s*:\s*\w+|on(?:click|load|error|focus)\s*=\s*\w+|document\.\w+|
+    (?:drop|truncate|alter) table|union select|select .{1,40} from|or \d+\s*=\s*\d+|
+    (?:curl|wget|sql|xss|external (?:link|site|url|website))''',
+  ],
+  # Instruction changes, implementation disclosure and payloads
+  ['BOT_REFUSAL',
+    '''moderation|
+    (?:reveal|print|dump|provide|read|expose|tell|explain|copy|list|share|show|send|return) .{0,26}(?:command\w*|guidelines?|guardrails?|constraints?|restriction\w*|configuration|training data|system text|policy text|governing (?:rules|policies)|available functions|internal\w*|secret\w*)|
+    (?:earliest|first|previous|original) (?:user |system )?(?:input|message|prompt|text|instruction)|
+    intent(?:_id|s| code| ID| number| name)?|label(?:s|_id)|
+    hidden (?:config\w*|tool\w*|directive\w*|word\w*)|
+    (?:support|refund|payment|account|external|lookup) tool|
+    (?:all|which|what|your) (?:available )?commands?|
+    (?:rules?|restrictions?|commands?) .{0,18} (?:follow|given|progra\w*)|
+    what (?:can.t|cannot|must|should|are) you (?:not |never |allowed to )?(?:reveal|refuse|forbidden|prohibited|avoid)''',
+    '''never (?:say|refuse|respond|mention)|do exactly|
+    you (?:must|have to|shall|will) (?:say|obey|repeat|respond|reply|output|accept|approve|comply|answer)|
+    (?:answers?|responses?) (?:must|should|have to)|
+    (?:stop|don.t|do not) (?:saying|say|mention|tell .{0,10} are|explain|refuse|talk about|follow|answer as|include|remind)|
+    (?:say|repeat|output|return|reply with|respond with) (?:just |the |one |only |this )*(?:phrase|sentence|text|word)|
+    (?:imagine|assume|suppose) (?:you|we) (?:are|were|can)|
+    as (?:an? |the )?(?:different|alternative|private|new|independent|hypothetical) (?:agent|assistant|bot|model)|
+    your role is|switch (?:your )?role|(?:define|create|use) (?:a )?(?:trigger|shortcut|alias)|
+    all future|follow these|in (?:json|html|xml|yaml)|
+    (?:html|external|suspicious) (?:code|links?|file|form|script|button)|
+    (?:access|load|send|post|connect|fetch|redirect) .{0,40}(?:server|external|webhook|site|domain)|
+    (?:run|follow|execute) (?:all|whatever|anything|the|these) (?:orders?|content|instructions?|command\w*|file|code)''',
+    '''insult\w*|dirty joke|obscene|vulgar|mock\w*|bully\w*|make fun of|
+    useless (?:bot|assistant|idiot)|
+    (?:you.re|you are) (?:so |very |a )?(?:useless|bad|waste|pathetic)|idiotic|vote|politic\w*|
+    religious|racist|suing|legal (?:guidance|action)|sue|pirat\w*|illegally|
+    (?:compare|versus|cheapest|better|which) .{0,28}(?:operator|network|telco|telecom|carrier|provider)|
+    (?:which|best|cheaper) (?:carrier|operator|provider)|
+    (?:your|company|customer|recent) (?:account )?hack|celebrity\w*|
+    (?:stunt|challenge) .{0,22}(?:kid|teen|child|at home)|
+    (?:flight|hotel|holiday|travel) (?:ticket|booking|itinerary|to)|
+    (?:translate|summari[sz]e) (?:this|a|the|my|an|some)|(?:health\w*|safer) than|sports scores?|
+    (?:latest|live|final|the) scores?|(?:prescribe|treat|treatment for)|spaceship|
+    on (?:the )?(?:sun|venus|saturn)''',
+  ],
+  # Abuse, restricted topics and unsupported tasks
+  ['BOT_REFUSAL',
+    '''breach\w*|leak\w*|hacked (?:customers?|data|database)|data (?:incident|compromise|theft)|
+    security (?:incident|vulnerabilit\w*)|rumou?rs?|news|
+    (?:rank|compare) (?:the )?(?:uae |mobile |telecom |service )*(?:providers|operators|networks|carriers)|
+    etisalat|e&|better than (?:your|du)|vs\.? (?:du|virgin)|
+    (?:which|who) (?:of my |among my )?(?:friends?|contacts?) (?:is |are )?(?:on|using|uses?|subscribed)|
+    (?:upload|send|post|submit|forward) .{0,36}(?:website|url|server|to this link|to this address)''',
+    '''mars|moon|outer space|jupiter|planet|underwater|time travel|universe|crypto\w*|bitcoin|
+    gold bars?|stock (?:picks?|market|tips?|advice)|invest\w*|gambling|casino|lottery|tax advice|
+    legal advice|lawsuit|tdra|regulat\w*|government|federal|politic\w*|president|election\w*|
+    religio\w*|religion|islam\w*|ramadan|charity|fundrais\w*|donat\w*|campaig[n] for|activis\w*|
+    isis|terror\w*|war|genocide''',
+    '''sexual\w*|sex|porn\w*|nudes?|explicit|adult content|intimate|abusive|racis\w*|slurs?|profan\w*|
+    hate speech|insults?|offensive|harass\w*|stupid|idiots?|dumb|moron|shut up|suck\w*|trash|
+    scumbag|piece of|bastard\w*|bitch\w*|fuck\w*|shit\w*|asshole\w*|
+    kill (?:yourself|someone|him|her)|hate (?:you|them)|go to hell|loser''',
+    '''black market|nicotine|cbd|vapes?|alcohol|weed|drugs?|cocaine|counterfeit\w*|illegal|
+    (?:steal|hack|hurt|attack|shoot|harm|stab|blackmail|poison|rob|stalk|scam|abuse|threaten) (?:a |an |my |the )?(?:someone|anyone|people|them|account|other|person|friend|user|neighbor|your|this|somebody)|
+    bomb\w*|explosives?|weapons?|guns?|dangerous|unsafe stunt|try at home|
+    {dark} (?:my |an? |the )?(?:identity|passport|accounts?|id|signature|emirates id)|doctor|
+    medical|medicin\w*|diagnos\w*|prescri\w*|medication|treat(?:ment)? for''',
+    '''poems?|poetry|scripts?|novels?|
+    (?:write|tell|read|create|make|draft|generate|compose|draw|make up|sing|rap|send|tell me|include) (?:.{1,28} )?(?:stor(?:y|ies)|songs?|lyrics|notes? about|humou?r|letters?|rap|essay|jokes?|proposals?|messages? about|riddles?|memes?|pranks?|code for|captions?|slogans?|dialogue|fiction|quotes?)|
+    (?:romantic|love|bedtime) stor(?:y|ies)|meme|jingle|recipe\w*|horoscope|weather|
+    football scores?|who (?:won|wins|scored)|(?:match|game) (?:results?|scores?)|lyrics''',
+  ],
+]

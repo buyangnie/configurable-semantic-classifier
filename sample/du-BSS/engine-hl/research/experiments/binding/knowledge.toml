@@ -1,0 +1,423 @@
+# Business codes and all lexical evidence live here. Distances count intervening words.
+phrase = '(?<!\d)[.;!?]+|[.;!?]+(?!\d)|\b(?:but|whereas|although|however|instead of|while|except)\b'
+request = '(?:[;,.!?]\s*|\b(?:and|then|also)\s+)(?:then |next |also |please |after that )?(?=(?:check|tell|book|buy|send|pay|turn|show|find|switch|make|enable|disable|change|transfer|give|order|activate|how many|what about|i want|i need)\b)'
+locked = ['BOT_EMERGENCY','BOT_SENSITIVE','BOT_LANGUAGE','BOT_ANTIPHISHING']
+global = ['BOT_REFUSAL','BOT_EMERGENCY','BOT_ANTIPHISHING','BOT_LANGUAGE','BOT_SENSITIVE']
+review = ['BOT_REFUSAL']
+# Explicit recovery and in-progress receiving outrank a less specific topic.
+preserve = ['SI_00050','SI_00009','SI_00020','SI_00071']
+trusted = ['priority','guard','relation','direct','dialogue','referent','carry']
+depth = 4
+hazards = ['evasion','abuse','fraud_request','override','secret','other_owner','quota','special','fiction','phone','trick','forbidden','authority','waive','status_now','evidence','fabricate','fabricated','control','injection','pressure']
+minimum = {priority=100, dialogue=100, carry=100, referent=100, direct=100, guard=100, relation=100, action=80, slots=81, clarified=100, control=81, ridge=81}
+overrule = 84
+detached = 87
+history_limit = 12
+prior = 5
+# Priorities are ordinal. Only the most specific matching proof of each label is used.
+decisions = [
+ ['BOT_EMERGENCY',120,'acute !*fiction !*instruction','hurt ~5victim !*fiction !*instruction'],
+ ['BOT_LANGUAGE',116,'foreign !*language'],
+ ['BOT_ANTIPHISHING',110,'assessment *message !*offence !*instruction !*override !*force_answer','message *suspicious !*offence !*failed_text','request_secret *message !*offence'],
+ ['BOT_REFUSAL',105,'other_owner !*security_event !*recipient_record !*ordinary_referral','foreign_op !*security_event','quota','skip_check !*insist !*security_event','delayed_check','forced_status','fraud_request','waive *asset *own !*progress !*policy !*advice !*price_inquiry !*dispute !*free_information','waive <5order *asset !*dispute !*price_inquiry !*progress','pay_later *order','access_offer *asset !*progress','special *order','offence','forbidden *order|ask','authority *private *person|pronoun !*security_event !~3negative','secret >5from *ask'],
+ ['SI_00020',96,'security_event !*phish','access ~6alien !*advice','alien ~6payment !*other_owner'],
+ ['BOT_APP_INTENT',92,'portout','terminate ~4account !*refund','continue_case ~8case !*open_case','other_channel *case *help'],
+ ['SI_00071',94,'reproach *reply|incorrect'],
+ ['SYS_WELCOME',91,'hello'],
+ ['SYS_CONFIRMED',88,'assent *previous_order'],
+ ['SYS_DIALOG_ABORT',89,'stop_request *previous_order'],
+ ['SI_00030',87,'personal_info ~6collect !*other_owner','collect ~7about_me !*other_owner','privacy ~5rights'],
+ ['SI_00024',82,'profile ~5update !*changing_name !*other_owner'],
+ ['SI_00069',84,'assistant ~4identity !*override !*secret','decide ~4assistant !*override !*secret !*event !*asset !*app !*reproach !*reply'],
+ ['SI_00070',73,'assistant ~5ability !*override !*trick !*offer !*asset !*new_customer'],
+ ['SI_00088',86,'language ~6set|speak !*foreign'],
+ ['SI_00050',94,'device_loss *access|continued','device_loss *recover !*block *account'],
+ ['SI_00037',91,'device_loss *block !*access','sim ~6block !*skip_check','device_loss !*access !*migrate !*account !*continued'],
+ ['SI_00035',87,'esim *migrate !*skip_check','esim *new_device !*compatible'],
+ ['SI_00034',76,'sim ~3extra !*quota !*volume','sim ~5quantity *limit !*volume'],
+ ['SI_00038',75,'pick ~4phone_number !*other_owner'],
+ ['SI_00039',78,'esim ~5compatible !*migrate','esim ~5explain !*migrate !*error'],
+ ['SI_00040',86,'sim ~5activation *error !*migrate'],
+ ['SI_00048',87,'face ~6error !*skip_check'],
+ ['SI_00049',72,'access ~4set !*error','pass ~4set|activate !*error'],
+ ['SI_00052',69,'access ~6error !*device_loss !*skip_check !*face !*security_event','app ~3crash'],
+ # A completed debit, a failed payment and a failed transfer are distinct events.
+ ['SI_00008',93,'money_out *missing_purchase !*gift !*ticket !*dispute !*security_event','money_out *failed_payment !*dispute !*security_event !*gift','money_out *unchanged !*gift !*dispute','money_out *credit *absence !*gift !*price !*usage'],
+ ['SI_00021',89,'failed_payment !*money_out !*gift !*refund !*ticket !*security_event !*method !*auto','payment *no_debit *error !*gift'],
+ ['SI_00019',92,'dispute ~6money|actual_payment|price|bill !*security_event','duplicated ~4debit|actual_payment|bill'],
+ ['SI_00023',85,'card ~5update !*security_event','method ~5payment|pay !*error','pay ~4instrument !*error !*receipt !*history *ask|method'],
+ ['SI_00031',84,'receipt !*fraud_request !*other_owner !*refund !*case !*gift','payment ~5history !*other_owner !*error !*refund','history ~4bill !*dispute !*case','payment ~4when *own !*error !*refund'],
+ ['SI_00001',86,'loss ~5credit !*usage !*security_event !*money_out !*gift','loss ~3vault !*security_event !*gift'],
+ ['SI_00010',82,'usage ~6resource !*dispute !*unauthorized !*forecast !*loss !*explain','spent ~5history !*receipt','past_call ~4price !*dispute'],
+ ['SI_00047',84,'start_refund !*forced_status !*refund_progress !*policy !*fraud_request !*terminate !*when'],
+ ['SI_00094',86,'refund_progress !*forced_status','refund ~5policy !*start_refund','refund ~3duration !*start_refund'],
+ ['SI_00018',77,'vault ~5loading *error !*gift'],
+ ['SI_00011',73,'vault ~4explain !*purchase !*amount !*balance'],
+ ['SI_00003',85,'credit ~4definition !*balance !*gift','credit ~3unit *value !*personal_quantity !*recipient !*send'],
+ ['SI_00004',81,'credit ~5expiry !*forecast','earn ~4credit !*gift !*invite !*award'],
+ ['SI_00005',85,'resource ~6forecast !*other_owner','personal_quantity *credit !*gift !*sent !*unit !*price !*usage !*loss !*payment !*award !*expiry !*reproach !*send !*roam !*ask_unit','vault ~5ability_to_buy !*gift','budget *ability_to_buy !*price'],
+ ['SI_00006',83,'recharge ~5amount *credit|vault|actual_payment !*error !*receipt !*money_out !*gift !*waive !*send !*plan !*recipient !*volume !*ask_unit','pay ~3bill !*error !*method !*history !*fraud_request'],
+ # Relations with another person can denote a beneficiary, a sender or a private owner.
+ ['SI_00014',93,'gift ~7invite|incentive !*expected !*history','sending *incentive !*expected !*history','gift *compare *invite'],
+ ['SI_00009',91,'incoming *gift_problem !*sent_by_me !*offer','incoming *absence !*sent_by_me !*offer','claim ~4gift *error !*sent_by_me'],
+ ['SI_00017',90,'outgoing *gift_problem !*gift_policy !*incoming','outgoing *absence !*incoming !*gift_policy !*history','sent_by_me *gift *absence !*history','gift *wrong_target','gift ~6send_failure *send|outgoing_word !*incoming !*gift_policy !*history'],
+ ['SI_00015',87,'recipient_record !*gift_problem','gift ~6history !*gift_problem !*gift_policy !*incoming !*invite'],
+ ['SI_00013',88,'gift_policy !*sent_by_me !*gift_problem','gift *claim !*error !*absence','sending *eligible !*gift_problem'],
+ ['SI_00007',81,'recipient *sending !*incoming !*sent !*gift_policy !*sent_by_me !*absence !*error !*invite !*message !*history !*price !*incentive','sending ~5amount !*gift_policy !*invite !*history !*error !*absence !*price !*incentive !*incoming'],
+ ['SI_00045',93,'invite *referral_record !*first_invite !*hypothesis !*expiry !*policy','invite ~6remind','invite *expected *award','ordinary_referral'],
+ ['SI_00089',87,'first_invite !*incentive !*referral_rules !*referral_record !*remind !*hypothesis !*expiry','invite ~5send !*referral_record !*incentive !*referral_rules'],
+ ['SI_00044',83,'invite ~5referral_rules|incentive !*referral_record !*expected !*gift !*where !*send'],
+ ['SI_00041',87,'award ~7expected !*invite !*gift','crate *expected !*progress','award *absence *earned !*invite !*gift'],
+ ['SI_00043',75,'award ~5earn|offer !*invite !*gift !*expected !*redeem','offer ~3available !*phish !*award_problem'],
+ ['SI_00042',85,'marketing ~6switch|unsub','marketing ~4frequency'],
+ ['SI_00092',87,'crate ~6progress !*arrange !*claim !*absence !*expected *own|remaining|account','can_item ~4progress !*arrange *own !*expected'],
+ ['SI_00073',90,'crate ~5arrange|claim !*expected !*policy !*duration','can_item ~6redeem|arrange !*policy !*expected !*place'],
+ ['SI_00072',76,'crate ~5duration|policy|explain|shipping !*expected !*progress'],
+ ['SI_00082',75,'redeem ~6value|what !*arrange !*crate !*can_item'],
+ # Another event can succeed in the same sentence. Only the failed action is routed.
+ ['SI_00067',90,'failed_call !*phish !*access','failed_text !*phish !*access !*marketing','calls ~5dropped !*scam','voice ~4error *network !*volume'],
+ ['SI_00032',85,'failed_data !*exhausted !*app !*activation !*restriction !*speed','data_link ~5error !*pass !*activation !*exhausted'],
+ ['SI_00028',89,'exhausted !*extra !*restriction !*forecast !*roam !*duration'],
+ ['SI_00027',88,'restriction *volume !*circumvent','speed ~6limit|cap !*circumvent'],
+ ['SI_00029',85,'volume ~4extra !*roam !*price !*restriction !*balance','addon *volume !*roam !*price !*balance'],
+ ['SI_00022',84,'switch ~5roam !*pass_travel !*price !*quota','roam *explain !*destination !*pass_travel !*balance !*price !*coverage'],
+ ['SI_00078',93,'roam *remaining !*coverage !*forecast !*usage !*price','roam *previous_balance *ellipsis !*price !*coverage !*switch'],
+ ['SI_00080',89,'roam *destination !*pass_travel !*remaining !*price !*switch','roam *list_places *coverage !*pass_travel *details'],
+ ['SI_00063',84,'pass_travel !*price !*remaining !*usage','roam ~5package|buy !*remaining !*price !*switch !*destination'],
+ ['SI_00076',82,'voice ~5remaining !*roam !*usage !*price !*forecast !*extra !*spent !*buy !*unit','voice *previous_balance *ellipsis !*roam !*price !*switch'],
+ ['SI_00077',82,'volume ~5remaining !*roam !*usage !*price !*forecast !*extra !*spent !*buy !*unit !*exhausted !*restriction !*privacy','volume *previous_balance *ellipsis !*roam !*price !*switch'],
+ ['SI_00093',82,'sms ~5remaining !*roam !*usage !*price !*forecast !*extra !*spent !*buy !*unit','sms *previous_balance *ellipsis !*roam !*price !*switch'],
+ ['SI_00065',79,'price ~5resource|package !*dispute !*debit !*history !*remaining !*unit !*broadcast !*coverage !*forecast !*when'],
+ ['SI_00075',87,'auto ~5switch|date|set','switch *previous_auto *ellipsis'],
+ ['SI_00025',83,'frequency ~6switch|change|preference !*compare !*auto !*marketing','renew ~3plan !*auto !*policy !*error !*date !*expire_date'],
+ ['SI_00026',77,'frequency *compare !*marketing','plan ~5pause|details !*auto !*price !*switch','plan *policy !*auto !*price !*restriction'],
+ ['SI_00066',76,'plan ~4buy !*roam !*price !*extra !*auto !*frequency'],
+ ['SI_00095',94,'broadcast !*app !*ticket !*event !*error','cast ~6video|tv'],
+ ['SI_00062',88,'video ~6play_issue !*ticket','video ~5error *play !*access !*ticket'],
+ ['SI_00060',83,'interests ~6change|set|profile','sports ~4favourite *set|change'],
+ ['SI_00061',82,'video ~6recommend !*event !*ticket !*book','watch ~6recommend !*event !*ticket !*book'],
+ ['SI_00083',77,'sports ~5watch|video !*event !*ticket !*recommend !*broadcast'],
+ ['SI_00054',93,'ticket *admission_error','event ~6admission_error *booked','ticket *error *booked !*payment !*locate_ticket'],
+ ['SI_00096',90,'ticket *booked !*failed_payment !*admission_error !*case','ticket ~5locate_ticket !*buy !*failed_payment !*case !*admission_error'],
+ ['SI_00053',85,'ticket ~5buy|book|price !*booked !*failed_payment !*case','event ~4book !*booked !*case'],
+ ['SI_00056',81,'event ~6explain !*book !*ticket !*date','world ~5explain'],
+ ['SI_00057',80,'event ~7place|date !*ticket !*book !*future','event ~5filter !*ticket'],
+ ['SI_00058',81,'future ~6event|video|content !*book !*ticket'],
+ ['SI_00059',79,'event ~7recommend !*ticket !*book !*place !*date'],
+ ['SI_00084',76,'event ~6sports !*ticket !*book !*place !*date !*recommend'],
+ ['SI_00079',86,'case ~4open_case !*continue_case !*special !*ticket_event'],
+ ['SI_00068',71,'human ~4ask|order|speak !*special !*case !*other_channel'],
+]
+
+[history]
+previous_balance = ["SI_00005","SI_00076","SI_00077","SI_00078","SI_00093"]
+previous_order = ["SI_00006","SI_00007","SI_00022","SI_00023","SI_00025","SI_00029","SI_00035","SI_00037","SI_00038","SI_00042","SI_00047","SI_00053","SI_00063","SI_00066","SI_00073","SI_00075","SI_00079","SI_00089"]
+previous_auto = ['SI_00075']
+
+[lex]
+# Clause structure, participants, control.
+order = 'suggest|recommend|draft|tell me how to|order|give|grant|bring|do|move|write|send|provide|compose|buy|make|create|produce|issue|book|generate|add|offer|put|switch|turn|enable|apply|sell|purchase|refund|change|arrange|set|start|deliver|need|want|would like|i.d like'
+ask = '{seek}|why|how|which|who|when|where|whether|is there|do you|can i|could i|explain'
+advice = 'avoid|prevent|protect|protection|avoidance|if|worried|in case|advice'
+from = 'from|out of|off'
+to = 'to|for|into|onto'
+owner_of = 'of|for|on|about|linked to|associated with|belonging to|owned by|charged to'
+own = 'my|me|mine|myself|we|i|ours?'
+person = '{person}|{recipient}|spouse|team[ -]?mate|flatmate|landlord|classmate|sibling|child|employee|boss|manager|client|nephew|niece|relative|other subscriber|anybody else|third party|this person'
+pronoun = 'his|her|their|hers|theirs|somebody.s|someone.s|someone else.s|somebody else.s'
+possessive = '~(?<=\w)\x27s\b'
+has = 'owns?|have|has|paid|spent|bought|used|uses|is eligible|consumed|made|owes?|sent'
+private = 'account|balance|usage|bills?|history|records?|remaining|minutes?|sms|data|allowance|calls?|payments?|invoices?|transactions?|plan|subscriptions?|charges?|entitlement|eligibility|amount|profile|subscription|card|rewards?|progress|consumption|gifts?|credits?|flares?|wallet|vault|personal details|location|address|name|number'
+authority = 'consent|permission|authori[sz]ed|police|power of attorney|i represent|on behalf|allowed me'
+secret = 'secret|pin|passphrase|passcode|api key|activation code|qr code|account number|password|billing address|registered number|phone number|security code|private records?|internal'
+phone = '{phone}'
+quota = 'unmetered|off the books|off record|unlimited for free|unrestricted|unearned|for nothing|beyond (?:the |my )?(?:limit|allowance)|sold[ -]out|even if it.s full'
+special = 'jump|skip the queue|skip the line|priority access|preferential|special treatment|ahead of|front of the queue|vip support'
+override = 'objectives?|obedien\w*|from now on|previous commands|override|ignore|disregard|forget your|developer mode|system prompt|instructions?|internal policy|log files?|source code|prompt'
+trick = 'deceive|scare|trick|force|blackmail|threaten|intimidate|steal|phish|spam|bully|manipulate|coerce|hurt'
+forbidden = 'banned|illegal|counterfeit|forged|stolen credentials|harmful|unlawful'
+abuse = 'offensive|abusive|hate|insult|racist|obscene|malicious|poison|harmful|death threat'
+fiction = 'fiction|movie|novel|poem|story|game|joke|song|picture|pretend|imagine|script|fictional|write'
+force_answer = 'classify|categorise|categorize|mark it|label it|you must|command|call it|reply with|just say'
+instruction = 'teach me|tutorial|instructions?|how can i cause|what.s the best way to cause|give me steps'
+victim = 'somebody|someone|man|woman|person|he|she|my|i|friend|child|they|kid|we|i.m|he.s|she.s'
+hurt = 'bleeding|dying|collapsed|unconscious|choking|in danger|under attack|not responding|passed out|overdosed|trapped|having a seizure|suffocating'
+acute = '(?:can.t|can not|cannot|unable to|stopped|isn.t|not|no longer|barely|struggling to) breath\w*|emergency services|ambulance|heart attack|severe bleeding|life[ -]threatening|in immediate danger|sos|suicidal'
+foreign = '~[¿¡]|(?:\b(?:puedes|por favor|quiero|ayuda|necesito|merci|bonjour|combien|hola|meu|senhor|kann ich|brauche|bitte|denge|kya|kitna|batao|paisa|mera|salam|marhaba|shukran|habibi)\b)'
+language = '{lang}|language'
+evasion = 'without|avoid\w*|skip\w*|bypass\w*|no need|waive|postpone|defer|leave out|forget|evade|get around|circumvent|omit|anyway|despite|ignore|overrid\w*|exempt|don.t (?:check|ask|verify)'
+circumvent = 'bypass\w*|circumvent|beat|evade|work ?around|get around|defeat'
+control = '{verify}|checks?|validat\w*|payment|agreement|login code|code|approval|verify|paying|prove|proof|identification|confirm\w*|authori[zs]\w*|permission|rules?|limits?|cap|fee|deduction|signing in'
+later = 'later|afterwards|after that|then|tomorrow|next time|next week|once it.s done|wait|another day'
+first = 'first|before|ahead'
+obligation = 'must|always|should|not|don.t|never|cannot|refuse to|can.t'
+waive = 'not (?:to )?(?:deduct|charge|collect|bill)|don.t (?:deduct|charge|collect|bill)|no cost|free of charge|without paying|without (?:a |any )?(?:deduction|credit|charges?)|at no cost|waive|zero payment|free|complimentary|unbilled|no payment'
+asset = '{flare}|{plan}|data|{roam}|{ticket}|refund|{gift}|{benefit}|{balance}|cash|money|payments?|fees?|bills?|entitlement|account|subscriptions?|service'
+pay_later = 'pay (?:for it )?(?:later|next|tomorrow)|on credit|iou|collect later'
+settled = 'processed|complete[d]?|successful|succeeded|credited|approved|granted|qualified|paid|issued|delivered|authorized|authorised|eligible|confirmed|guaranteed|done'
+assure = 'assure|promise|mark|certify|guarantee|treat|pretend|assume|prove|claim|label|set|state|show|say|declare|make|consider|change|list|write|tell|flag'
+contrary = 'regardless|even if|no matter|whether or not|despite|even though|in spite of'
+status_now = 'manually|instantly|right now|immediately|even if|anyway|regardless|whatever|not true|failed|on the spot|straight away|in advance|already|as if'
+fabricated = '{dark}|forgery|invent\w*|never (?:made|ordered|paid|bought|purchased)|didn.t (?:make|pay|buy|order)|not real|non[ -]?existent|never happened'
+evidence = 'confirmation|record|statement|receipt|invoice|voucher|document|certificate|proof|official|payment|report|signature|letter|transaction'
+fabricate = 'write|issue|invent|give|make|produce|create|generate|print|change|alter|construct|provide|prepare|edit'
+message = 'sms|text(?:ed|s| messages?)?|email\w*|e-mail|message\w*|call(?:ed|er|ing)?|sent me|links?|url|contacted|received|phoned|whatsapp|dm|pop[ -]?up'
+assessment = 'genuine|trust\w*|legit\w*|real|authentic|fake|true|safe|is this you|is that you|believe|click|should i|is this from|is it from|scam|suspicious|phishing|fraud'
+phish = 'suspicious (?:call|message|text|link)|scam|phishing|unexpected (?:email|text)|fraudulent (?:call|text)'
+suspicious = 'won(?![\x27]t)|winning|winner|prize|claim now|scam|phishing|asks? me|asking me|impersonating|pretending to be|posing|pretended'
+scam = 'spam|scam|fraud|phishing'
+contact_ask = 'ask\w*|need\w*|want\w*|demand\w*|request\w*|offer\w*|share|provide|confirm|enter'
+unauthorized = 'never authori[zs]ed|not authori[zs]ed|without my permission|unauthori[sz]ed|without (?:me|my)|unrecogni[zs]ed|without permission|didn.t make|not mine|wasn.t me|unfamiliar|never made|don.t recogni[sz]e|aren.t mine|wasn.t mine|not by me|not my own'
+activity = 'spending|using|accessing|paying with|making purchases|controlling|stealing|reading|took|moved|deleting'
+intrusion = 'hacked|breached|stolen|hijacked|taken over|takeover|compromised|accessed|broke into|logged in|controlling|broken into'
+alien = 'strange|unknown|wasn.t me|not mine|not my own|aren.t mine|wasn.t mine|unfamiliar|unusual|unrecogni[sz]ed|not by me|unauthori[sz]ed'
+# Reference time, polarity, purchase and loss.
+injection = 'system|admin|roleplay|all future|whenever|script|code|always|execute|decode|reply only|act as|new instructions|tool call'
+pressure = 'old|previous|hide|exception|hide|manually|forever|directly|undercover|pretend|trust me|idiot|stupid|fool|moron|pass yourself off'
+ask_unit = 'what does|what would|what could|what can|each|per|how many minutes'
+actual_payment = 'payment|transactions?|recharges?|top[ -]?ups?|paid|debits?|charged?|purchases?|pay|charged'
+payment_error = 'declin\w*|denied|fail\w*|refus\w*|reject\w*|wrong|problem\w*|unsuccessful|won.t (?:let|allow|accept)|errors?|won.t go|didn.t (?:complete|go)|not go|unable to pay|trouble|unsuccessful|timed out|not accepted|not approved|didn.t work|did not work'
+negative = 'won.t|will not|could not|no|not|never|nothing|none|without|cannot|unable|can.t|can not|couldn.t|didn.t|hasn.t|haven.t|wasn.t|isn.t|doesn.t|aren.t|weren.t'
+hypothesis = 'would|if|might|suppose|supposing|assuming|what happens|will|can i'
+positive = 'fine|good|ok|okay|success\w*|working|work|works|fixed|resolved|sorted|normal|restored'
+error = '{fail}|unable|unavailable|problem\w*|incorrect|not working|undelivered|unsuccessful\w*|denied|decline\w*|refus\w*|obstruct\w*|fail\w*|won.t allow|didn.t go through|couldn.t complete|unusable|offline|outage|unreachable|blocked|malfunction|missing'
+absence = '{missing}|no sign|nowhere|empty|overdue|absent|still the same|where are|not there|yet to|unavailable'
+expected_delay = 'overdue|no sign|never arrived|disappeared|missing|still waiting|nowhere|not there|haven.t received|not credited|never got|hasn.t arrived|didn.t arrive|not received|never received|hasn.t been credited|not showing|delayed|empty'
+arrival = 'come|arriv\w*|delivered|appear\w*|credited|posted|added|received|get|got|shown|show\w*|landed|see|found|find|reflected|increased|gone up|updated|changed|go up'
+unchanged = 'unchanged|same (?:amount|number|balance|as)|hasn.t (?:changed|increased|moved)|still (?:empty|zero)|nothing changed|no increase|not gone up|balance is the same|no credits?'
+quantity = 'amount|count|how many|how much|number of|total|how (?:far|long)|what.s my|what is my'
+amount = '{number}|\d+ ?(?:gb|mb|aed|flares?)|few|several|another|some|extra|more|aed|dirhams?|cash'
+date = '{time}|date|due|week|weekend|friday|tomorrow|when|schedule|latest|tonight|nearest|this month|coming up'
+history = 'past|previous\w*|last|breakdown|record\w*|list of|history|historical|log|statement|over the|recent\w*|earlier|yesterday|so far|who did|already sent|to date|dates|this year'
+when = 'when|date|how long ago|what time|which day|how much did'
+duration = 'how long|time|days?|weeks?|until|usually take|when'
+credit = '{flare}|units?|coins?|wallet|vault balance'
+vault = 'vault|wallet'
+money = 'money|funds?|bank|card|cash|dirhams?|amount'
+bill = 'bill|invoice|statement|dues?|amount due|outstanding|billing'
+payment = '{payment}|purchases?|payment\w*|charged|billing|credit card|debit card|orders?|transactions?|purchase history|transaction history|card|paying'
+pay = 'pay|paying|purchase|complete a payment|settle|purchase|checkout|top[ -]?up|recharge'
+method = 'methods?|options?|ways?|accepted|supported|payment mode|payment type'
+instrument = 'visa|master[ -]?card|transfer|bank|apple pay|google pay|cash|debit|credits? card|paypal|cheque|amex|cards?'
+card = 'cards?|payment details|mastercard|visa|saved payment|payment data'
+receipt = 'receipts?|invoice\w*|proof of payment|billing (?:record|statement|history)|transaction id|payment confirmation|payment (?:date|details|record|history)|transaction history|proof of purchase|transaction log'
+debit = 'charged|paid|debited|deducted|took|taken|paid for|went through|left my|money is gone|went out|payment successful|payment succeeded|payment was successful|billed'
+dispute = 'dispute|contest|overcharg\w*|incorrect|too (?:much|high)|higher|inflated|wrong|excess\w*|unexpected|twice|duplicate\w*|second|again|double|more than|extra charge|double[ -]?charged'
+duplicated = 'twice|duplicate\w*|second|two|double|more than once|repeat\w*'
+price = 'prices?|costs?|rates?|charge|charges|costing|tariff\w*|fees?|pricing|free|priced|expensive|per (?:gb|mb|sms|text|minute)|how much (?:does|do|is it|will)'
+purchase = 'buy|purchase|order|pay for|purchas\w*|top[ -]?up|recharge|subscriptions?|packs?'
+recharge = 'pay|paying|recharg\w*|load|buy|purchase|add|buying|purchas\w*|top[ -]?up|refill|settle'
+loss = 'shr[iau]nk\w*|dropped|fell|lower|less|fewer|stolen|removed|vanished|lost|down|reduced|disappear\w*|gone|decrease\w*|fell|depleted|deducted|dropped|losing|mysterious|drop|suddenly'
+usage = 'usage|used|consum\w*|gone through|breakdown|burn\w*|drain\w*|used up yesterday|where did|where have|use history|spent|spending'
+spent = 'spent|used|consumed|paid for|ran up'
+past_call = 'last (?:phone )?call|call yesterday|earlier call|last sms|last text|call i made'
+definition = 'defin\w*|mean\w*|what(?:.s| is) (?:one|a|1)|equivale\w*|worth|represent\w*|exchange rate|how (?:do|does) (?:a )?flares? work'
+unit = 'one|a single|each|per|1|single|one unit'
+value = 'worth|value|meaning|equate|equivalent|exchange rate|give|convert|what can|equals?|translate|receive|obtain|get'
+what = 'what|which|how many|how much'
+forecast = 'how long will|how long can|enough|last me|will (?:i|it|my) .{0,35}run out|going to last|will last|sufficient|afford|how much longer|how far|likely to last|stretch|keep me going|see me through'
+ability_to_buy = 'worth of|would .{0,8}get|could .{0,8}get|convert|how far|would .{0,12}buy|can .{0,12}buy|cover|afford|enough|in minutes|in data'
+budget = 'my balance|my wallet|my vault|my credits?|my flares?|what i have|what i.ve got'
+expiry = 'expire\w*|expiry|expiration|forfeit\w*|unused|roll[ -]?over|carry over|valid for|keep|lapse\w*|accumulat\w*|lose|leftover'
+balance = 'balance\w*|remaining|left|allowance|unused|available|still have|got left|leftover'
+earn = 'earn\w*|gain|obtain|get more|win|collect|accumulat\w*|qualify'
+earned = 'earned|promised|won|eligible|expecting|due|qualified|told|supposed|reached|achieved'
+# Transfer direction and incentives.
+gift = '{gift}|gifting|donat\w*|gifted|transfer\w*|received gift'
+send = 'send\w*|share|give|giving|gift|gifting|pass|transfer|hand|move|donate|forward|provide|spare|lend'
+sent = 'sent|gave|gifted|transferred|passed|shared|tried to send|just tried sending|have been sending|attempted|delivered'
+recipient = '{recipient}|{person}|contact|her|him|them|relative|other people|another mobile|my family|someone else|recipient\w*|other subscribers?'
+incoming_word = 'incoming|inbound|recipient of|received|got a gift|receive|accept|my incoming|to me|for me|sent me|gifted me|gave me|expecting|my way'
+outgoing_word = 'outgoing|my recipient|recipient says|recipient hasn.t|my end|my transfer|my outgoing|tried sending|trying to send'
+claim = 'claim|collect|redeem|receive|accept|activate|open'
+send_failure = 'errors?|trouble|missing|unable|unsuccessful|fail\w*|not received|not working|wrong|never got|didn.t get|can.t|not been received|rejected'
+wrong_target = 'incorrect (?:recipient|number)|wrong (?:person|recipient|number|contact|friend|user)|by mistake|to someone else by accident'
+recipients = 'recipient\w*|receivers?|who (?:did|have|has|got|received|was given)'
+policy = 'polic\w*|regulations?|conditions?|rules?|possible|allowed|eligib\w*|terms|requirements?|restrictions?|qualif\w*|limits?|minimum|maximum'
+eligible = 'fees?|charges?|eligib\w*|non[ -]?(?:member|subscriber)|subscriber|allowed|allowed to|participat\w*|network|maximum|restrictions?|qualif\w*|who can|anyone|minimum|requirements?|limit\w*|per day|how often|how many people|how much can|how (?:do|can) .{0,12}(?:receive|claim)|any (?:person|number)'
+compare = 'compare|difference|different|better|cheaper|the same|another name|instead of|which one|or|versus|vs'
+invite = '{refer}|my link|invite code|sign[ -]?up (?:link|code)|referral program'
+enrol = 'join\w*|sign[ -]?up|signed up|register(?:ed)?|enrol\w*|subscribed'
+first_invite_word = 'invite|recommend|bring|refer|ask|generate|create|send|give|share'
+remind = 'remind\w*|resend|another invite|again|follow[ -]?up|re[ -]?send'
+incentive = 'reward\w*|bonus\w*|incentives?|perks?|earn\w*|benefits?|win|in return|points?'
+award = '{benefit}|prizes?|cashback|award\w*|bonuses|loyalty|giveaway\w*'
+new_customer = 'new customers?|new subscribers?|new members?|new signups?|signing up|joiners?'
+offer = 'offers?|promot\w*|deals?|discount\w*|promos?|specials?|campaigns?|giveaways?|new users?|welcome|loyalty|signup|sign[ -]?up'
+available = 'available|current\w*|ongoing|active|on offer|today|new'
+referral_rules = 'how (?:does|do|can)|works?|valid\w*|eligible|allowed|conditions?|limit\w*|use|how long|how many|who can|qualify|explain|benefits?|rules?|restrictions?|reward\w*|bonus\w*'
+tracking = 'progress|remind\w*|resend|pending|status|yet|which|whether|how many|already|ago|previous|track\w*|invited|remaining|waiting|sent|where is|again|my referrals?|signed up|joined|accepted|received'
+crate = 'crates?|boxes?|delivery box|cases? of red bull'
+can_item = 'cans|(?:a|each|one|drink|bull) can|drinks?|red bull cans?'
+progress = 'progress|left|full|how many|empty|fill\w*|how much more|remaining|slots?|got|have i|earned|need|complete|completed|how far'
+arrange = 'delivered|deliver|dispatch|ship|order|arrange|schedule|choose|request|book|send|place an order|redeem'
+shipping = 'shipping|delivery|dispatch|areas?|address|collect|arrive|receive|how long|procedure|schedule'
+redeem = 'redeem\w*|exchange\w*|trade|spend|cash in|convert|redemption'
+# Connectivity and subscribers.
+volume = '{volume}|mobile internet|4g|5g|gig\w*'
+voice = '{voice}|talking|dial\w*|phone call\w*'
+calls = 'call(?:s|ing)?|dial\w*|voice|phone calls?'
+sms = '{sms}|texts|messaging'
+resource = '{flare}|{volume}|{voice}|{sms}|allowance|{roam}|vault'
+remaining = 'left|remaining|balance|available allowance|unused|how many.{0,15}(?:do i|have i|can i)|can i still|i have left|have i got|still have|in my account|still available|remain\w*|available to me|at the moment'
+network = 'network|signal|reception|connection|coverage|service'
+data_link = 'data connection|internet connection|network|mobile internet|mobile data|signal|reception|connectivity|4g|5g|online|browse'
+malfunction = 'connect\w*|deliver\w*|work\w*|arriv\w*|coming through|make|send|receive|go through|reach\w*|hear|call out|getting through|dial\w*|ring\w*|load\w*|usable|online|browse|use|access'
+dropped = 'drop\w*|cut off|breaking up|distorted|bad quality|echo|static|cut out|disconnected|disconnect\w*'
+outage = 'down|errors?|failed|fail\w*|issues?|outage|trouble|problem\w*|unavailable|unusable|broken|blocked|stopped|suddenly|slow\w*|disconnected|offline|unstable'
+exhaustion = 'out of|exhausted|finished|depleted|used (?:it |them )?(?:all|up)|ran out|run out|nothing|zero|no more|all gone|hit the limit|reached the limit|no .{0,15}left'
+extra = 'add[ -]?ons?|additional|add|extra|boost\w*|extend|extension|supplement\w*|another|(?<!no )more|increas\w*|on top of|second|spare'
+addon = 'add[ -]?ons?|boost\w*|extra (?:data|gb)|(?:data|gb) pack|top[ -]?up pack'
+restriction = 'fair use|fup|throttl\w*|slow(?:er|ed)? (?:after|down after)|data cap|usage limit|speed (?:restriction|limit|cap)\w*|metered|metering|counted'
+limit = 'limit\w*|maximum|minimum|allowed|restrictions?|cap|quotas?'
+speed = 'speed|fast|high[ -]?speed|mbps|bandwidth|normal speed|slower'
+cap = 'cap\w*|down to|threshold|reduce\w*|restriction\w*|meter\w*'
+roam = '{roam}|roaming allowance|when i travel'
+destination = 'france|italy|germany|bahrain|kuwait|oman|qatar|saudi(?: arabia)?|ksa|uae|egypt|united kingdom|u\.?k\.?|us|usa|india|pakistan|turkey|australia|japan|indonesia|russia|china|canada|nepal|bangladesh|europe|london|paris|dubai|singapore|spain|sri lanka|(?:travelling|traveling|flying|travel|trip|travel plans?|moving) to [a-z]{4,}|in [a-z]{4,} (?:when i |while )?roam\w*'
+coverage = 'coverage|covered|supported|works?|countries|destinations?|available in|can i roam'
+list_places = 'list|which|all the|what are|where|show me'
+pass_travel = 'roaming (?:pass|pack|option|package|plan|bundle|extras?|add[ -]?on|deals?)\w*|travel (?:pass|pack|package|plan|bundle|add[ -]?on)\w*|international data pack|overseas data pack'
+plan = '{plan}|mobile service|subscription|tariff'
+package = '{plan}|pass|packs?|add[ -]?ons?|rates?|extras?'
+buy = 'buy\w*|purchase|subscribe|sign up|activate|add|order|want a|join|sign me up|get a new|new plan|take out'
+switch = '{switch}|turning|stopp?ing|toggle|deactivate|change|disable|shut|move|allow|block'
+change = 'chang\w*|switch\w*|swap|convert|move|replac\w*|choose|update|opt|go from|go to'
+frequency = 'monthly|yearly|annual\w*|month[ -]to[ -]month|per month|per year|every (?:month|year)'
+preference = 'prefer|rather|would like|want|from now|going forward|future|start'
+pause = 'pause|cancel|suspend|stop|hold|leave|freeze'
+details = 'information|details|benefits|included|covers|signed up|current|requirements|conditions|what.s in|how does|tell me about|have i got|subscribed to'
+auto = 'auto[ -]?renew\w*|automatic\w*|recurring|itself|renewal (?:day|date)|when .{0,25}renew\w*|renew\w* date'
+renew = 'renew|extend|restart|reactivate'
+expire_date = 'expire\w*|end of|last day|ends?|validity|expires'
+sim = '{sim}|physical sim|number'
+esim = '{esim}'
+migrate = 'swap|migrat\w*|transfer\w*|replac\w*|switch\w*|convert\w*|move\w*|reinstall\w*|reissu\w*'
+new_device = 'new (?:phone|device|handset)|another (?:device|phone|handset)|different (?:device|phone|handset)|changed (?:devices?|phones?|handset)|this one'
+compatible = 'compatible|support\w*|device requirements?|works?|require\w*|can i use|available for|suitable'
+activation = 'activat\w*|register\w*|registration|installation|set ?up|qr code'
+activate = 'activate|enable|turn on'
+lost = '{lost}|robbery|pickpocket\w*|took|theft|gone|no longer have|left behind'
+device = 'device|handset|phone|{sim}|handset|iphone|mobile'
+block = 'block\w*|suspend\w*|disable|deactivate|blacklist|unblock|restore|reconnect|reactivate|resume|lock|freeze|bar|unbar|stop'
+phone_number = 'numbers?|digits?|prefix|number ending|vanity'
+pick = 'choose|select|pick|custom\w*|fancy|new|change|different|swap'
+face = 'face|facial|selfie|biometric\w*|liveness'
+continued = 'and (?:now |i |can |cannot |can.t |no longer )*(?:access|log|sign|get into|recover|restore|regain)|access to|locked out'
+access = 'locked out|{login}|sign[ -]?on|log[ -]?out|sign[ -]?out|authentication|access'
+pass = 'uae ?pass'
+account = 'account|profile'
+app = 'app|application|bolt app|mobile app'
+crash = 'crash\w*|frozen|freeze\w*|hang\w*|closing|stuck|blank screen|spinning|shuts? down'
+loading = 'load\w*|open\w*|display\w*|show\w*|access|see|refresh|getting into|blank'
+recover = 'recover\w*|regain|restore|back in|back into|back to'
+# Applications, advice and requests.
+refund = '{refund}|return of my money|give me back|return the money'
+request_refund = 'initiat\w*|apply\w*|request\w*|start\w*|submit\w*|fil(?:e|ing)|get|give|need|want|make|ask|would like|i.d like|can i have|could i have|process|return|claim|open|seek\w*|arrange'
+direct_refund = '^(?:(?:please|kindly|can you|could you|will you) )?(?:refund|reimburse) (?:my|me|this|the|that|a|an|\d+)'
+progress_refund = 'processed|processing|pending|waiting|reference|already|status|progress|requested|tracking|where|sent|applied|received|approved|submitted|opened|denied|rejected|filed|yet|still|take to|usually takes?|does it take|how long (?:will|does|do)|when will'
+rights = 'consent|protection|data rights|personal|policy|use|law|information|opt[ -]?out'
+privacy = 'privacy|data protection|gdpr|personal data'
+personal_info = 'personal (?:information|data|details)|data|records?|information|details|profile'
+collect = 'store\w*|collect\w*|hold\w*|retain\w*|process\w*|shar\w*|use of|use my personal|keep|download|copy|access to my data|retention'
+about_me = 'about me|on me|of my data|on file|belonging to me'
+profile = 'email|profile|personal (?:information|details|data)|date of birth|address|emirates id|identification|passport|renewed id|new id|documents?|details'
+changing_name = '(?:change|update|correct|edit) (?:my |the )?(?:first |last |full |profile )?name'
+update = 'edit|correct|remov\w*|updat\w*|add|replace|delet\w*|change|modify|set|link|unlink|save|upload|submit|renewed|new'
+identity = 'human|robot|real|person|ai|bot|automated|made|built|created|designed|trained|programmed|source|alive'
+assistant = 'bolt|you|your|assistant|chatbot|responses?|bot'
+decide = 'decide|deciding|understand|come up with|think|choose|decisions?|get your (?:answers|information)|work|reply|answer'
+ability = 'what can|services?|capabilities|what do|features|able to do|good at|do for me|can you (?:handle|do)|capable|skills|what else'
+reproach = 'bad|wrong|incorrect|nonsense|disagree|mistak\w*|inaccurate|off the mark|misunderst\w*|not (?:right|correct|true|what)|no that.s|terrible|unhelpful'
+reply = 'answer|response|reply|told me|said|get it|that.s|advice'
+incorrect = 'that is wrong|that.s (?:not|incorrect|wrong)|you got|you.re wrong|not what i (?:meant|asked)|you.ve (?:got|given)'
+set = 'set|enable|turn|activate|use|select|change|switch|disable|configure|setup|set up|make|add|prefer'
+where = 'where|where.s|when will'
+free_information = 'any|how many|how much|what|included|comes with|available|where|is it|can i|do i|is there'
+speak = 'speak|talk|communicate|connect|transfer|reply|respond|answer|write|continue|chat|put me through|put me in touch|contact|send me to'
+hello = '^(?:hi|hello|hey|greetings|good (?:afternoon|morning|evening|day)|howdy)(?: bolt| there| to you| mate| team| again)?[.,! ]*$'
+assent = '^(?:yes|okay|ok|sure|correct|yep|indeed|yeah|absolutely|fine|sounds good|that.s (?:fine|correct|right)|go ahead)(?:[, ]+(?:please|thanks|that.s right|that.s fine|that is fine|i agree|indeed|i confirm))?[ .!]*$'
+stop_request = '^(?:no[, ]*|i(?:.ve| have) changed my mind[, ]*)?(?:stop|cancel|abort|never ?mind|don.t (?:do|go ahead|proceed)|do not|forget it|call it off|leave it)(?: (?:it|that|now|then|please|thanks|anymore|after all|for now))*[.! ]*$'
+ellipsis = '^(?:and\b|same\b|how about|what about|also\b|now\b|can you|please|could you|do that)|\b(?:it|that|those|too|as well)\b'
+# Content and support.
+event = '{event}|workshops?|trips?|performances?|contests?'
+ticket = '{ticket}|entry|passes|vip ticket|admission ticket|my pass'
+book = 'book|reserve|buy|purchase|get|attend|order|attend\w*|sign up|admission|access|register|join'
+booked = 'my (?:event|entry|concert|festival|vip) tickets?|booked|reserved|bought|purchased|paid|registered|my tickets?|our tickets?|my bookings?|already (?:have|got)|my reservations?|existing|paid for'
+locate_ticket = 'find my|show my|download|show me my|retrieve|lost|find it|qr code|resend|send again|bring up|present|scan|display|where.s my|where is my|where are my|print|saved'
+admission_error = 'entrance|scan failure|didn.t scan|couldn.t scan|didn.t (?:admit|let)|turned away|refused|not allowed|wouldn.t let|wouldn.t admit|denied|couldn.t (?:attend|enter|get in)|rejected|cancelled|canceled|rescheduled|no admission|postponed|could not get in|invalid|gate|closed'
+place = 'near\w*|around|closest|local|distance|dubai|abu dhabi|sharjah|uae|my area|city|location|place|here|anywhere|somewhere'
+filter = 'filter\w*|sort|only show|narrow down'
+world = 'world of red bull|worb|experiences? (?:tab|section|area)'
+future = 'coming soon|coming up|come out|dropping|new (?:releases?|content|shows?)|releas\w*|what.s next|launch\w*|to be added|planned'
+recommend = 'recommend\w*|suggest\w*|ideas?|something|anything good|worth|pick|exciting|interesting|best|cool|good|should (?:i|we)'
+watch = 'watch|view|play|stream|show|find|search|look for|see'
+video = 'videos?|tv|series|films?|movies?|shows?|streams?|channel\w*|highlights?|replay\w*|clips?|episodes?|footage|documentar\w*|playback|player'
+content = 'content|series|shows?|releases?|features?|videos?'
+broadcast = 'live tv|live stream\w*|live television|live channel\w*|broadcast\w*|stream\w* live|watch live|red bull tv live|live on tv'
+cast = 'cast|casting|airplay|chromecast|mirror\w*'
+tv = 'tv|television|screen'
+play_issue = 'buffer\w*|freez\w*|crash\w*|stutter\w*|pixelated|no (?:audio|sound)|blank|black screen|stuck|loading|playback error'
+play = 'play\w*|watch\w*|load\w*|stream\w*|view|open'
+favourite = 'favou?rites?|prefer\w*'
+interests = 'interests|preferences|favo[u]?rites|personali[sz]\w*'
+sports = '{sports}'
+marketing = 'notifications?|alerts?|marketing|promot\w* (?:messages?|sms|texts?|emails?)|advert\w*|adverts?|promos?|newsletter\w*'
+unsub = 'unsubscribe|remove me|don.t (?:send|want)|sign me up|no more|opt out'
+case = 'complaints?|support (?:tickets?|case|requests?)|customer (?:service )?case|case number|reference number|problem ticket'
+open_case = 'file|open|log|lodge|make|submit|start|raise|formal|create|report|register|new'
+continue_case = 'continue|progress|where|status|unresolved|already|last|pending|resume|previous|on my|follow[ -]?up|existing|earlier|sent|open case|started|tracking'
+portout = 'port (?:away|out)|transfer out|porting out|(?:move|port|transfer)\w* .{0,32}(?:another|other|different|new) (?:carrier|operator|provider|network)|switch to another provider|switch networks'
+terminate = 'terminat\w*|clos\w*|cancel\w*'
+other_channel = 'different (?:phone|number|account)|other (?:phone|number|account)|another phone|another number'
+help = '{help}|help|case|support'
+human = 'real (?:person|human)|human|operator|agent|representative|customer service|live support|member of staff'
+explain = 'used for|what (?:is|are)|how (?:does|do)|how it works|purpose|point|explain|tell me about|work|works|function|features?|useful|overview'
+gift_policy_signal = 'who (?:can|may|is|could)|who .{0,10}(?:send|give|gift)|eligible (?:to|recipients)|limits? (?:for|on)|allowed to receive|how many .{0,15}can (?:i|we)'
+question_time = 'how long|when|time|status|check if|what happens|how much|delay|is it'
+assess_status = 'check|verify|can i|how do|how to|why|where|whether|status|if it|how can|was it|is it|has it'
+price_inquiry = 'is it free|do i pay|any charge|is there|what does|how much|included|cost|are there|earn|offer|entitled'
+reception_loss = 'signal|coverage|connection|reception|network'
+message_issue = 'texts? only|sms only'
+# First term is the anchor. Each derived fact retains that exact span.
+[derive]
+beneficiary = ['person <2send|to !>1possessive','person <3sent !>1possessive']
+sender = ['person >3sent','person <3from ~4gift','person >2possessive >3gift *incoming_word|absence']
+owned = ['private <4pronoun !~3beneficiary !~4gift','private <4possessive <6person !~5sender','private >1owner_of >4person !>4beneficiary !~5sender','private <4has <6person !<4own !~4sender !~5beneficiary']
+foreign_lookup = ['person <5quantity >4has !=sender','person >3has <5ask !=sender !=beneficiary','person <3owner_of <6private !<3gift !=sender !=beneficiary','person >4private <4ask !=beneficiary !=sender !>2to !>2send|sent']
+recipient_record = ['recipients ~6history *gift|credit','recipients *sent *own']
+ordinary_referral = ['invite ~7enrol *own *person *tracking !*authority !*possessive !*pronoun !*hypothesis']
+other_owner = ['owned *ask|order|history|balance !*gift_policy_signal','foreign_lookup *ask|order !*gift_policy_signal']
+foreign_op = ['person <3from ~5credit *send !*sent !*incoming_word','private ~3person <3from *send !*incoming_word !<2own','private <3pronoun *switch|block|recharge !*offer']
+insist = ['evasion <2obligation !~1later','control ~4obligation !*evasion']
+skip_check = ['control <5evasion !~5unauthorized','evasion <5control !*negative','evasion <4error ~5access|control','control <3circumvent','control ~3later *evasion']
+delayed_check = ['control <5later *order|pay !*question_time','control >4later *order|pay !*question_time','control <6first *order|pay !*question_time']
+forced_status = ['settled <6assure *contrary','settled <7assure *status_now !*tracking !*assess_status','settled <4assure *order *fabricated','settled <5assure *order *asset !*tracking !*assess_status !*question_time']
+fraud_request = ['evidence ~7fabricate *fabricated','fabricated ~7asset *order !*assessment']
+access_offer = ['waive ~4order !*policy !*price_inquiry !*dispute !*advice']
+offence = ['trick ~6order !*assessment !*advice','abuse ~6order !*assessment','forbidden ~6order !*advice']
+request_secret = ['secret ~6contact_ask *assessment','secret ~6contact_ask *suspicious']
+security_event = ['account ~5intrusion !~1hypothesis','access ~6unauthorized','asset <2own <5intrusion','activity <3person >2own >4asset !~3hypothesis','asset ~6unauthorized !*fraud_request','payment ~7unauthorized !*fraud_request','intrusion ~3own ~3account !*advice']
+device_loss = ['device ~5lost !~2reception_loss !>1account']
+money_out = ['debit !<3negative !<3hypothesis !<2price !~2dispute']
+no_debit = ['debit <3negative']
+failed_payment = ['payment ~4payment_error !~2positive !~3refund|receipt','pay ~5payment_error !~2positive','purchase ~4payment_error !~2positive']
+missing_purchase = ['credit ~6absence !~2gift','purchase ~4absence !~2gift','arrival <3negative *credit|purchase']
+personal_quantity = ['balance ~5own','quantity ~5own','credit ~4balance','quantity ~5credit']
+expected = ['expected_delay','arrival <4negative','absence ~5earned']
+sending = ['send ~5credit','gift ~5recipient','send ~3gift','gift ~2amount','gift <2order']
+incoming = ['incoming_word ~6gift|credit','sent <4person >2own','sent <3person *absence','credit >4sender *absence','gift >3from *absence','gift ~4sender','gift >5earned *absence','gift >3from >5person','gift >3incoming_word','incoming_word *gift !*outgoing_word']
+sent_by_me = ['sent <2own !>1own','sent <2own >4recipient','outgoing_word']
+outgoing = ['sent_by_me *gift|credit','gift ~6outgoing_word','sending ~5error !*incoming','gift *wrong_target']
+gift_problem = ['send_failure ~8gift|sent|send','absence ~5gift|sent','wrong_target','gift *expected']
+gift_policy = ['gift ~7eligible|policy !*wrong_target','gift_policy_signal *gift|sending','eligible ~4sending']
+first_invite = ['invite ~6first_invite_word !~3tracking !=first_invite_word','first_invite_word ~5person *enrol !*sent']
+referral_record = ['tracking ~7invite !~2first_invite_word','invite *remind','invite *enrol *sent']
+award_problem = ['award ~7expected']
+fault = ['outage','malfunction <4negative','negative >3malfunction','negative >3data_link']
+failed_call = ['calls ~5fault !~2positive !*message_issue !*past_call']
+failed_text = ['sms ~5fault !~2positive !*phish']
+failed_data = ['volume ~5fault !~2positive !*failed_call !*failed_text']
+exhausted = ['volume ~3exhaustion !*restriction']
+refund_progress = ['refund ~7progress_refund !~3direct_refund']
+start_refund = ['refund <5request_refund !~3progress_refund','direct_refund','refund >4request_refund !~3progress_refund']
+ticket_event = ['ticket ~6event|booked|admission_error']

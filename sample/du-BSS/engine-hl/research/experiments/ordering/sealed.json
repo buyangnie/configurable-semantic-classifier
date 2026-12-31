@@ -1,0 +1,77 @@
+{
+  "frozen_utc": "2026-12-31T02:16:45.075878+00:00",
+  "objective": "Score all candidates by shared evidence. Matched independent audit B is primary.",
+  "identity": {
+    "artifacts": {
+      "coefficients.json": "a58b2c9712cb9fb83342609b27acec006a74f38ebf917abd4ba47aa1faf45154",
+      "selection.json": "b7efba290fea319f739947ca4de56da622dbd80e645325c073aab9f5ebbf5633",
+      "lexical/projection.f32": "889f77e5e6d9bd9b2ddea58f5aebf8eafd65829b639d9232a1c7a3743f3f3cb1",
+      "lexical/projection.json": "50c8aee4f35d47aaf1321345e0374f110e08682d32a12119e5841b7aee5db87f"
+    },
+    "previous": "8653de0715d54f2d1a58013b3ca57a18e10e317a861f089b35e296cc8bab510b",
+    "previous_audit": "0df2ae032d2d89f9c439b55b726538752998e8ed747bc4fc30f98311f4338228",
+    "sources": {
+      "calibration.py": "0d64f1a923332018fd086ddef11e936abe1c89001176460d2dcb08bb1c71f924",
+      "emit.py": "f69726ecb3cefbf44d1f4a97210479b54fc23ba1013972e75dcf5a60fc29f104",
+      "lock.py": "c75a0199307ea7e1c80382609271baefe82aeadd300f00ed7e2c48a065112956",
+      "optimize.py": "4ab08b335e03d9c4a2b059fe26502adbac6163f5ecd50bf61facd4b8c563ae71",
+      "ranker.py": "e8e4665eb6a821f79a7ffa2e0d7c8096be41cf5746ee02dfed56d59107a11e78",
+      "signals.py": "6595837ead7e6bf135b9b5da5be5015667bdd5477341e1e287cc8d22a81b9f8d",
+      "DESIGN.md": "6b5a891d9dec58eb8f094e8351fa6f6d08413fe8fed6cdab0f0b238ea6a46bf6",
+      "calibration.tsv": "bc7a5c60de403ef6e0596436b5435d1bd9c6a22acd161145d6dff7d18bd83787"
+    }
+  },
+  "weight_count": 92,
+  "profiles": 96,
+  "eligible": 4,
+  "reference": {
+    "n": 300,
+    "hits": 234,
+    "accuracy": 0.78,
+    "f1": 0.7432504409171072,
+    "fixed": 0,
+    "broke": 0
+  },
+  "best": {
+    "stability": true,
+    "protect": true,
+    "reg": 30.0,
+    "margin": 0.2,
+    "eligible": true,
+    "index": 0.773008863954266,
+    "scores": {
+      "label": {
+        "n": 300,
+        "hits": 237,
+        "accuracy": 0.79,
+        "f1": 0.7629649090798512,
+        "fixed": 5,
+        "broke": 2
+      },
+      "family": {
+        "n": 300,
+        "hits": 236,
+        "accuracy": 0.7866666666666666,
+        "f1": 0.7524038800705463,
+        "fixed": 4,
+        "broke": 2
+      },
+      "development": {
+        "n": 208,
+        "hits": 208,
+        "accuracy": 1.0,
+        "f1": 1.0,
+        "fixed": 0,
+        "broke": 0
+      },
+      "pairs": {
+        "n": 468,
+        "hits": 461,
+        "accuracy": 0.9850427350427351,
+        "f1": 0.9869888896126132,
+        "fixed": 0,
+        "broke": 7
+      }
+    }
+  }
+}

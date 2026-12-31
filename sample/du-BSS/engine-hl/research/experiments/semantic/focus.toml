@@ -1,0 +1,106 @@
+# Ellipsis: borrow the prior object only, never the prior customer's assertion.
+# Codes map to the minimum useful noun phrase. All actions are taken from this turn.
+[referents]
+'flares' = ['SI_00001','SI_00003','SI_00004','SI_00005','SI_00006']
+'a gift' = ['SI_00007','SI_00009','SI_00013','SI_00014','SI_00015','SI_00017']
+'my Vault' = ['SI_00011','SI_00018']
+'my last payment' = ['SI_00019','SI_00021','SI_00023','SI_00031']
+'my plan' = ['SI_00025','SI_00026','SI_00066']
+'my subscription renewal' = ['SI_00075']
+'my data' = ['SI_00027','SI_00028','SI_00029','SI_00032','SI_00077']
+'my minutes' = ['SI_00076']
+'my texts' = ['SI_00093']
+'roaming' = ['SI_00022','SI_00063','SI_00078','SI_00080']
+'my SIM' = ['SI_00034','SI_00037','SI_00040']
+'my eSIM' = ['SI_00035','SI_00039']
+'my referral' = ['SI_00044','SI_00045','SI_00089']
+'my refund' = ['SI_00047','SI_00094']
+'the app' = ['SI_00049','SI_00052']
+'an event ticket' = ['SI_00053','SI_00054','SI_00096']
+'the event' = ['SI_00056','SI_00057','SI_00059','SI_00084']
+'the video' = ['SI_00061','SI_00062','SI_00083','SI_00095']
+'my Crate' = ['SI_00072','SI_00073','SI_00092']
+'my complaint' = ['SI_00079']
+'my rewards' = ['SI_00041','SI_00043','SI_00082']
+'my profile' = ['SI_00024','SI_00030']
+
+[scope]
+pronoun = '\b(?:this one|that one|this|that|these|those|them|it)\b'
+# Ask about a property, not just "it" / "that" in isolation.
+property = 'how (?:much|many|long|often|do|can)|when|where|does it|did it|what .{0,14} cost|how about|what about|and |is it|can i|again|more|only|another|same|what if'
+predicate = '^(?:then |how (?:do|can) i |can (?:you|i) |please |just |ok[, ]+|now |yes[, ]+|also |i (?:need|want) to )*(?:enable|turn|disable|send|receive|redeem|switch|activate|extend|renew|pay|book|gift|transfer|change|buy|show|track|check|see|view|claim|move|share|use|order|cancel|close|apply for|request|return|update|replace|deliver|open|block|stop|try)\b'
+block = '^(?:no|yes|never ?mind|cancel|abort|stop|confirm|okay|ok|please|sure|do it|thanks?|go ahead)[.?! ]*$'
+max_words = 10
+
+# Frame families make the "same question about a new object" operator portable.
+[[series]]
+labels = ['SI_00005','SI_00076','SI_00077','SI_00078','SI_00093']
+trigger = '^(?:and|or|also|what about|how about|then|now|check|show|as for|plus|tell me (?:about)?|same for|including)\b'
+canonical = 'what is my {} balance'
+reject = 'failed|why|not|trouble|start|turn|enable|disable|stop|pay|cost|charge|purchase|buy|rates?|gift|history|use up|spend|how do|pack|switch'
+[[series]]
+labels = ['SI_00022','SI_00080','SI_00063']
+trigger = '^(?:and|also|in|what about|how about|same for|if i go to)\b'
+canonical = 'can i use roaming in {}'
+reject = 'turn|enable|disable|stop|pay|cost|charge|purchase|buy|rates?|gift|balance|pack|remaining|who|when|how do|service'
+
+# Properties can be requested after a topic change, without repeating the noun.
+# For example the date of a transaction and the date of a refund are different intents.
+[properties]
+time = 'yesterday|today|date|last week|time|when|last month|recent|month|how long|duration|last\w*|how soon|history|previous|older|earlier|timestamp|which day|billing cycle'
+state = 'status|how long|yet|update\w*|pending|still|progress|resolution|resolved|open|fixed|when|amount|how far|where|check|paid|valid\w*|expir\w*|track\w*|closed'
+instance = 'show|see|send|display|find|access|lost|resend|open|download|view|retrieve|pull up|get back|again'
+quantity = 'how many|how (?:much|far)|left|amount|remaining|slots?|need|enough|full|until|ready|filled|completed|last'
+payment = 'buy|pay|purchase|recharge|top[ -]?up|repeat|another|charge me|change|make|more|double|use (?:my|the) card'
+send = 'give|transfer|pass|send|gift|share|do that|go ahead|make|amount|deliver'
+incoming_problem = 'claim|where|still|missing|arriv\w*|not showing|can.t|haven.t|not|never|hasn.t|isn.t|received?|got'
+outgoing_problem = 'didn.t|never|can.t|failed|still|hasn.t|did not|not|nothing|recipient'
+trouble = 'fail\w*|trouble|problem|decline\w*|not work\w*|didn.t go through|rejected|stuck|retry|broken|again|error\w*|wrong'
+terms = 'rule\w*|eligib\w*|work\w*|limits?|allowed|can anyone|how many|who|restrictions?|how (?:does|can|do)|receive|valid\w*|expir\w*'
+modify = 'change|update|cancel|stop|suspend|hold|pause|where|can i|edit|current|included|extend|when|how long|duration|renew|who|details|expire'
+narrow = 'only|for me|any|others?|another|more|again|something else|ones|which|different|similar|what about|how about|show|recent|later|earlier|after|before|tomorrow|newest|kids?|children|family|from|close|nearby'
+claim = 'get|claim\w*|deliver\w*|send|ship\w*|collect|redeem\w*|order|arrival|dispatch'
+move = 'switch\w*|move\w*|transfer\w*|replac\w*|migrat\w*|swap\w*|new (?:handset|mobile|phone|device)|convert'
+reference = 'it|its|mine|they|them|their|this|these|that|those|ones?|again|the same|other|previous|there'
+selector = '^(?:any .{0,10}ones?|now|same|again|my|only|for (?:the |my )?(?:last|latest|previous)|show (?:me )?(?:the|other)|and|what about|how about|any other|just|next)\b'
+
+# [origins, property, target]. "=" means the prior classification is reusable.
+# None of these data structures contain a regular user's full dialogue.
+[bindings]
+SI_00010 = ['time =']
+SI_00031 = ['trouble SI_00021','time =','state =','instance =']
+SI_00006 = ['trouble SI_00021','payment =']
+SI_00007 = ['outgoing_problem SI_00017','terms SI_00013','send =']
+SI_00009 = ['incoming_problem =']
+SI_00013 = ['outgoing_problem SI_00017','send SI_00007', 'terms =']
+SI_00015 = ['time =']
+SI_00026 = ['modify =','time =']
+SI_00035 = ['move =']
+SI_00039 = ['move SI_00035']
+SI_00043 = ['narrow =','modify SI_00026']
+SI_00044 = ['terms =']
+SI_00045 = ['terms SI_00044']
+SI_00047 = ['state SI_00094','time SI_00094']
+SI_00057 = ['narrow =']
+SI_00072 = ['claim SI_00073', 'quantity SI_00092']
+SI_00079 = ['state BOT_APP_INTENT']
+SI_00083 = ['narrow =']
+SI_00089 = ['terms SI_00044']
+SI_00092 = ['claim SI_00073','quantity =']
+SI_00094 = ['state =','time =']
+SI_00096 = ['instance =']
+
+[actions]
+# Only objects with a compatible state can inherit a switch action.
+'switch|turn|disable|enable|toggle' = ['SI_00022','SI_00042','SI_00075','SI_00026']
+'block|unblock|freeze|unfreeze' = ['SI_00037','SI_00035','SI_00050','SI_00023','SI_00024']
+'book|reserve' = ['SI_00053','SI_00056','SI_00057','SI_00059','SI_00084']
+'pay|paying' = ['SI_00006','SI_00021','SI_00023','SI_00026','SI_00031','SI_00053','SI_00066']
+
+# A strong prior object may resolve a generic classifier decision if the current
+# utterance explicitly refers to it rather than introducing another entity.
+[clarifies]
+SI_00018 = ['SI_00009','SI_00008','SI_00041']
+SI_00005 = ['SI_00026','SI_00031','SI_00039','SI_00047','SI_00094']
+SI_00045 = ['SI_00044']
+SI_00043 = ['SI_00026','SI_00045']

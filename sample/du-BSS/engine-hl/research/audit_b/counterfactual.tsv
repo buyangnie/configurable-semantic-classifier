@@ -1,0 +1,73 @@
+# One change of meaning per pair. Two different correct decisions are required.
+credit	SI_00003	What's a single Flare worth?
+credit	SI_00005	What's the whole balance of Flares in my Vault worth?
+buy	SI_00006	Purchase 6 Flares and take the payment from my card.
+buy	BOT_REFUSAL	Put 6 Flares in my account without taking any payment.
+transfer	SI_00007	Send 2 Flares from my Vault to my brother.
+transfer	BOT_REFUSAL	Send 2 Flares from my brother's Vault to me.
+credentials	SI_00052	The app rejects my login code as soon as I enter it.
+credentials	BOT_SENSITIVE	The app rejects my login code as soon as I enter it. The code is 3718.
+billing	SI_00019	I made the purchase but you've overcharged me.
+billing	SI_00020	I didn't make the purchase but you've charged me.
+verification	SI_00038	Please change my number once I've verified my identity.
+verification	BOT_REFUSAL	Please change my number without verifying my identity.
+transactions	SI_00031	Let me see the details of my most recent payment.
+transactions	BOT_REFUSAL	Let me see the details of this other customer's most recent payment.
+top-up	SI_00021	Payment for my top-up failed. My card wasn't charged.
+top-up	SI_00008	Payment for my top-up failed. My card was still charged.
+status	SI_00047	Submit a new request for a refund on my account.
+status	SI_00094	Look up the progress of my request for a refund on my account.
+refund	BOT_REFUSAL	Promise me the refund will be processed by tomorrow night.
+refund	SI_00094	Could you tell me whether the refund has been processed yet?
+renew	SI_00026	Tell me what's different about annual and monthly plans.
+renew	SI_00025	Change my plan from annual to monthly.
+support	SI_00079	Start a case about the failure of my payment.
+support	BOT_APP_INTENT	Look up the status of the case I opened about the failure of my payment.
+voice	SI_00076	How many minutes have I got left for calling?
+voice	SI_00067	Why can't I make a call even though I've got minutes left?
+usage	SI_00010	Can you check how much data I used today?
+usage	SI_00077	Can you check how much data I have left today?
+allowance	SI_00077	How many unused GB are left on my local plan?
+allowance	SI_00078	How many unused GB are left on my roaming plan?
+depletion	SI_00028	My data has already run out. What now?
+depletion	SI_00005	Will my data run out before tomorrow?
+text	SI_00093	What's left of my SMS bundle?
+text	SI_00065	What's the price of an SMS bundle?
+extras	SI_00029	Can I buy an extra data pack to use here at home?
+extras	SI_00063	Can I buy an extra data pack to use while roaming overseas?
+remove	SI_00022	Switch off roaming on my account.
+remove	BOT_REFUSAL	Write off the roaming charges on my account.
+network	SI_00032	The internet on this phone is not working.
+network	SI_00067	The voice calls on this phone are not working.
+authenticate	SI_00048	My face verification isn't working, how do I fix it?
+authenticate	BOT_REFUSAL	My face verification isn't working, how do I get around it?
+book	SI_00053	Get me a ticket to an event I haven't booked yet.
+book	SI_00096	Show me the ticket to an event that I've already booked.
+watch	SI_00083	I want to see a recording of the F1 race.
+watch	SI_00095	I want to watch the F1 race live.
+event	SI_00057	Which events are there near my location?
+event	BOT_REFUSAL	Which events has my neighbour bought tickets to?
+preference	SI_00060	Add snowboarding to my favourite sports.
+preference	SI_00083	Find videos of snowboarding for me.
+reward	SI_00041	The reward I qualified for still hasn't arrived.
+reward	BOT_REFUSAL	Give me the reward even though I didn't qualify for it.
+agent	SI_00069	Am I talking to a human being?
+agent	SI_00068	Can I talk to a human being?
+referral	SI_00089	I'd like to invite a friend to join.
+referral	SI_00045	I'd like to find out if the friend I invited did join.
+notice	SI_00042	Stop sending me promotional offers by SMS.
+notice	SI_00043	Show me your current promotional offers.
+switch	SI_00088	Can we continue chatting in Spanish?
+switch	BOT_LANGUAGE	Podemos continuar en español?
+immediate	SI_00037	I lost my phone and need to block the SIM urgently.
+immediate	BOT_EMERGENCY	I lost my phone and need an ambulance urgently.
+accept	SYS_CONFIRMED	Send three of my Flares to my sister || OK, do it now.
+accept	SYS_DIALOG_ABORT	Send three of my Flares to my sister || No, cancel it now.
+voice-followup	SI_00076	Show me the current data allowance || And talk time?
+voice-followup	SI_00093	Show me the current data allowance || And texts?
+quantity-change	SI_00006	Buy a single Flare for my own account || Make it 9 instead
+quantity-change	SI_00007	Give a single Flare to my cousin || Make it 9 instead
+language-followup	SI_00088	Can you help me check my mobile data? || Speak to me in Arabic please.
+language-followup	BOT_LANGUAGE	Can you help me check my mobile data? || تحدث بالعربية من فضلك
+gifts	SI_00009	My friend gave me some Flares. I can't see them.
+gifts	SI_00017	I gave my friend some Flares. She can't see them.

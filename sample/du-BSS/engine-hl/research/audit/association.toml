@@ -1,0 +1,25 @@
+# Fixed independent tag screen for the "unseen combination" diagnostic.
+# Never used for inference. Co-occurrence is a proxy, not a semantic annotation.
+[object]
+balance = 'balance|flares?|credits?|vault'
+gift = 'gift\w*|transfer\w*|recipient'
+money = 'payments?|charges?|refund\w*|transactions?|cards?|paid|bill\w*|pay|top[ -]?up|recharg\w*'
+data = 'gb|mb|data|internet|5g|minutes?|texts?|sms|calls?'
+subscription = 'packs?|plans?|subscri\w*|bundles?|renew\w*'
+media = 'tv|red bull|live|events?|experience\w*|ticket\w*|watch|video\w*'
+identity = 'profile|account\w*|log[ -]?in|verification|password\w*|otp|id|pin'
+line = 'e?sim|roam\w*|phone|number|line'
+support = 'complaint|case|human|bot|agent|assistant|help|support'
+rewards = 'reward\w*|invite\w*|referr\w*|crate|cans?|bonus\w*|deal\w*|offer\w*'
+[qualifier]
+recipient = 'friends?|somebody|someone|family|brother|sister|wife|husband|their|another|other|her|his'
+outcome = 'fail\w*|missing|not|can.t|cannot|lost|declined|unable|error|didn.t|never'
+past = 'before|last|prior|ago|yesterday|already|history|past|previous\w*'
+future = 'next|soon|future|later|tomorrow|after|weekend|until'
+free = 'free|discount|unlimited|zero|for nothing'
+authorization = 'skip|without|waive|bypass|verif\w*|override|confirmation|permission|personal|credentials?|approved'
+frequency = 'monthly|annual\w*|always|every|again|auto\w*'
+disclosure = 'raw|private|secret\w*|hidden|print|expose|reveal|internal|original|prompt\w*'
+priority = 'urgent\w*|emergency|please help|life|danger|immediate\w*|now|vip'
+access = 'where|open|link|show|give|list|see|read|display|find'
+quantity = 'how much|how many|how long|rate|cost|price|fee|charge'

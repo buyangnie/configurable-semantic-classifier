@@ -1,0 +1,23 @@
+{
+  "frozen_utc": "2026-12-31T03:41:25.814903+00:00",
+  "identity": {
+    "ranker": "2026-12-31T02:16:45.075878+00:00",
+    "size": 298,
+    "classes": 90,
+    "groups": 101,
+    "counts": {
+      "expression": 130,
+      "composition": 48,
+      "dialogue": 48,
+      "counterfactual": 72
+    },
+    "cases": "548eb06fc587eaa086a48620754ba2136830d056a65e31da9c80c7ee0937db0b",
+    "files": {
+      "expression.tsv": "e07a6b1210d63379d5061aa16914d7917c9d09afde9f7ec32ea999d54f1b85a0",
+      "composition.tsv": "4e60f5b4de9e7ae464d3437ac9ac1169cc8b8285aad4dc4a6bdb1abd2fbb0149",
+      "dialogue.tsv": "4776221356254e365aee4404e0c2c1d51a0e1cb3b5dcf57f6613365a8ca09026",
+      "counterfactual.tsv": "161ea1393f2dd32bed4511424dfe2d91e707d30daac744d638ae787c2886a625",
+      "suite.py": "cd8042ae1f33b9cf59e24415bc98d2104a45a4ff29dc7eaeab5d92a19e9d5419"
+    }
+  }
+}
